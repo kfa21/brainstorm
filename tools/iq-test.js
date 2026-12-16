@@ -1,0 +1,167 @@
+/* Test the IQ question bank and the scoring logic.
+   Run: node tools/iq-test.js   (needs Node, no packages) */
+'use strict';
+
+const path = require('path');
+const core = require(path.join(__dirname, '..', 'iq-core.js'));
+const { IQ_BANK } = require(path.join(__dirname, '..', 'iq-bank.js'));
+
+let fails = 0;
+function ok(cond, label) {
+  if (!cond) { fails++; console.log('FAIL  ' + label); }
+}
+function eq(got, want, label) {
+  if (got !== want) { fails++; console.log('FAIL  ' + label + ' (got ' + got + ', want ' + want + ')'); }
+}
+
+/* ---------- bank structure ---------- */
+const total = IQ_BANK.length;
+ok(total >= 100, 'bank has 100 or more questions (has ' + total + ')');
+
+const byCat = {};
+IQ_BANK.forEach(q => { byCat[q.cat] = (byCat[q.cat] || 0) + 1; });
+eq(Object.keys(byCat).length, 5, 'bank has 5 categories');
+core.IQ_CATS.forEach(c => {
+  ok((byCat[c.id] || 0) >= 20, c.id + ' has 20 or more questions (has ' + (byCat[c.id] || 0) + ')');
+});
+
+const pictorial = IQ_BANK.filter(q => q.fig).length;
+ok(pictorial >= 10, 'at least 10 pictorial questions (has ' + pictorial + ')');
+
+IQ_BANK.forEach(q => {
+  const label = q.q.slice(0, 45);
+  ok(typeof q.q === 'string' && q.q.trim().length > 5, 'question text: ' + label);
+  ok(q.q.trim().slice(-1) === '?', 'question ends with ?: ' + label);
+  ok(core.IQ_CATS.some(c => c.id === q.cat), 'known category: ' + label);
+  eq(q.choices.length, 4, 'four choices: ' + label);
+  ok(q.answer >= 0 && q.answer < q.choices.length, 'answer index in range: ' + label);
+  const right = q.choices[q.answer];
+  ok(typeof right === 'string' && right.trim().length > 0, 'answer text is not empty: ' + label);
+  let rightCount = 0;
+  q.choices.forEach(c => { if (c === right) rightCount++; });
+  eq(rightCount, 1, 'the correct choice appears once: ' + label);
+  q.choices.forEach(c => {
+    ok(typeof c === 'string' && c.trim().length > 0, 'no empty choice: ' + label);
+    if (c !== right) ok(c !== right, 'distractor is different from the answer: ' + label);
+  });
+  if (q.fig) ok(q.fig.indexOf('<svg') === 0, 'picture is inline svg: ' + label);
+});
+
+/* no question text should be used twice, or a test can show the same wording twice */
+const texts = new Set();
+IQ_BANK.forEach(q => {
+  ok(!texts.has(q.q), 'question text is unique: ' + q.q.slice(0, 50));
+  texts.add(q.q);
+});
+
+/* ---------- deal ---------- */
+function testDeal(seedRng) {
+  const dealt = core.iqDeal(IQ_BANK, seedRng);
+  eq(dealt.length, 25, 'deal gives 25 questions');
+  const perCat = {};
+  const seen = new Set();
+  dealt.forEach(q => {
+    perCat[q.cat] = (perCat[q.cat] || 0) + 1;
+    ok(!seen.has(q.id), 'no repeated question in one test: ' + q.q.slice(0, 40));
+    seen.add(q.id);
+  });
+  core.IQ_CATS.forEach(c => eq(perCat[c.id] || 0, 5, 'five questions from ' + c.id));
+  dealt.forEach(q => {
+    eq(q.options.length, 4, 'four options after shuffle');
+    eq(q.options.filter(o => o.right).length, 1, 'exactly one right option');
+    ok(q.options.every(o => typeof o.html === 'string' && o.html.length > 0), 'every option has text');
+  });
+  return dealt;
+}
+
+/* deterministic pseudo random, so a failure can be repeated */
+function rngFrom(seed) {
+  let s = seed;
+  return function () { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+}
+
+for (let seed = 1; seed <= 300; seed++) testDeal(rngFrom(seed));
+
+/* two tests differ */
+const a = core.iqDeal(IQ_BANK, rngFrom(7)).map(q => q.q).join('|');
+const b = core.iqDeal(IQ_BANK, rngFrom(99)).map(q => q.q).join('|');
+ok(a !== b, 'two deals are not the same');
+
+/* answer order is shuffled: collect the right-option index across many deals */
+const spots = new Set();
+for (let seed = 1; seed <= 20; seed++) {
+  core.iqDeal(IQ_BANK, rngFrom(seed)).forEach(q => spots.add(q.options.findIndex(o => o.right)));
+}
+eq(spots.size, 4, 'the right answer lands in all four places');
+
+/* ---------- scoring ---------- */
+function answersAllRight(dealt) { return dealt.map(q => q.options.findIndex(o => o.right)); }
+function answersAllWrong(dealt) {
+  return dealt.map(q => {
+    for (let i = 0; i < q.options.length; i++) if (!q.options[i].right) return i;
+    return -1;
+  });
+}
+
+const dealt = core.iqDeal(IQ_BANK, rngFrom(42));
+
+eq(core.iqScore(dealt, answersAllRight(dealt)).score, 25, 'all right scores 25');
+eq(core.iqScore(dealt, answersAllWrong(dealt)).score, 0, 'all wrong scores 0');
+const blanks = dealt.map(() => null);
+eq(core.iqScore(dealt, blanks).score, 0, 'no answer scores 0');
+eq(core.iqScore(dealt, []).score, 0, 'missing answers score 0');
+
+/* the deal is shuffled, so count per category as we go */
+const seenPerCat = {};
+const mixed = dealt.map(q => {
+  seenPerCat[q.cat] = (seenPerCat[q.cat] || 0) + 1;
+  return (seenPerCat[q.cat] <= 3)
+    ? q.options.findIndex(o => o.right)
+    : q.options.findIndex(o => !o.right);
+});
+const mixedScore = core.iqScore(dealt, mixed);
+eq(mixedScore.score, 15, '3 of 5 right in each category scores 15');
+mixedScore.byCat.forEach(c => {
+  eq(c.total, 5, 'category ' + c.id + ' totals 5');
+  eq(c.got, 3, 'category ' + c.id + ' got 3');
+});
+
+/* hand-built check: known answers, known question order */
+const fake = [
+  { cat: 'numbers', q: 'x', fig: null, options: [{ html: 'a', right: false }, { html: 'b', right: true }] },
+  { cat: 'shapes', q: 'y', fig: null, options: [{ html: 'a', right: true }, { html: 'b', right: false }] },
+  { cat: 'shapes', q: 'z', fig: null, options: [{ html: 'a', right: false }, { html: 'b', right: true }] }
+];
+const handScore = core.iqScore(fake, [1, 0, null]);
+eq(handScore.score, 2, 'hand check: score 2');
+eq(handScore.total, 3, 'hand check: total 3');
+const shapeRow = handScore.byCat.find(c => c.id === 'shapes');
+eq(shapeRow.got, 1, 'hand check: shapes got 1');
+eq(shapeRow.total, 2, 'hand check: shapes total 2');
+eq(handScore.byCat.reduce((s, c) => s + c.got, 0), handScore.score, 'category scores add up to the score');
+
+/* ---------- bands ---------- */
+eq(core.iqBand(25, 25).key, 'champion', 'band 25/25');
+eq(core.iqBand(23, 25).key, 'champion', 'band 23/25');
+eq(core.iqBand(19, 25).key, 'sharp', 'band 19/25');
+eq(core.iqBand(14, 25).key, 'solid', 'band 14/25');
+eq(core.iqBand(9, 25).key, 'growing', 'band 9/25');
+eq(core.iqBand(8, 25).key, 'explorer', 'band 8/25');
+eq(core.iqBand(0, 25).key, 'explorer', 'band 0/25');
+
+/* ---------- time text ---------- */
+eq(core.iqClockText(1500), '25:00', 'clock text 25:00');
+eq(core.iqClockText(59), '0:59', 'clock text 0:59');
+eq(core.iqClockText(0), '0:00', 'clock text 0:00');
+eq(core.iqTakenText(245000), '4m 05s', 'taken text');
+
+console.log('---');
+console.log('questions: ' + total + ', pictorial: ' + pictorial);
+console.log('per category: ' + core.IQ_CATS.map(c => c.id + '=' + (byCat[c.id] || 0)).join(', '));
+if (fails === 0) {
+  console.log('ALL CHECKS PASSED');
+  process.exit(0);
+} else {
+  console.log(fails + ' CHECK(S) FAILED');
+  process.exit(1);
+}

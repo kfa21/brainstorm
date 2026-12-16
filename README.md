@@ -8,6 +8,10 @@ Each game gives XP for correct answers. XP moves the player up the brain ranks,
 from Brain Rookie to IQ Legend. Best scores and XP are saved in the browser
 storage on the device.
 
+The site also has an IQ test page: `iq.html`. It is a timed test of 25 questions,
+5 from each of 5 topics, drawn from a bank of more than 100 questions. It saves
+results in the browser only. There is no account and no server yet.
+
 ## How to open it
 
 - Offline: open `index.html` in any modern browser (Chrome, Safari, Firefox,
@@ -33,13 +37,35 @@ You can also serve the folder with any static file server, for example
 12. **Speed Sort** (`🚦`) — Tap the numbers 1 to 9 in order, as fast as you can.
 13. **Pattern Blocks** (`🧱`) — Use rows and columns to count big groups fast.
 
+## The IQ test
+
+Open `iq.html`, or tap the purple IQ Test banner on the home page.
+
+- 25 questions, 5 from each of 5 topics: Numbers & maths, Logic & patterns,
+  Shapes & space, Words & language, Memory & observation.
+- 25 minutes for the whole test. Every test picks new questions and mixes the
+  answer order, so two tests are never the same.
+- Most picture questions draw their own shapes with inline SVG. There are no
+  image files.
+- The result is a score out of 25, a score for each topic, and a kid-friendly
+  band such as "Sharp Thinker". It is not a clinical IQ score.
+- Finished tests stay in the browser. "My results" shows your best score and a
+  short history.
+
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The page: home, play and results screens. |
+| `index.html` | The home page, and the play and results screens of the games. |
 | `styles.css` | All the styling. |
 | `app.js` | The game engine: scoring, XP, ranks and saving. |
 | `games.js` | The 13 games. |
+| `iq.html` | The IQ test page. |
+| `iq.css` | Styling for the IQ test page. |
+| `iq-core.js` | IQ test logic: dealing questions, scoring, result bands. |
+| `iq-bank.js` | The question bank and the inline SVG pictures. |
+| `iq.js` | IQ test page: name, timer, answers, results and history. |
+| `tools/iq-test.js` | A small Node script that checks the bank and the scoring. |
 
-The keyboard keys `1` to `4` pick the first four answers.
+The keyboard keys `1` to `4` pick the first four answers. Run
+`node tools/iq-test.js` to check the question bank and the scoring.

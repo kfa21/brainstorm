@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brain Storm IQ Test 🧠 — 25 questions</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="iq.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <a class="brand" href="index.html">🧠 Brain&nbsp;Storm</a>
+    <div class="statbar">
+      <span class="pill" id="timerPill">⏱ 25:00</span>
+      <a class="pill navlink" href="index.html">← 13 games</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= START ================= -->
+    <section id="start">
+      <div class="hero">
+        <h1>Brain Storm IQ Test 🧠</h1>
+        <p>25 questions. 5 topics. 25 minutes. Do your best and see your Brain Storm score.</p>
+      </div>
+
+      <div class="startcard">
+        <label class="label" for="nameInput">Your name</label>
+        <input id="nameInput" class="nameinput" type="text" maxlength="20" autocomplete="off"
+               placeholder="Type your name" aria-describedby="startHint" />
+        <p class="hintline" id="startHint"></p>
+
+        <ul class="facts">
+          <li>📝 <b>25 questions</b>, 5 from each of the 5 topics.</li>
+          <li>⏱ <b id="minutesLine">25 minutes</b> for the whole test. About 1 minute per question.</li>
+          <li>🎲 Every test picks new questions and mixes the answer order.</li>
+          <li>💾 Your score is saved on this device only.</li>
+        </ul>
+
+        <div class="startbtns">
+          <button class="bigbtn primary" id="startBtn">Start the test 🚀</button>
+          <button class="bigbtn" id="resultsBtn">My results 📊</button>
+        </div>
+        <p class="tinyfoot" id="bankLine"></p>
+      </div>
+
+      <p class="tinyfoot">This is a fun practice score. It is not a clinical IQ score.</p>
+    </section>
+
+    <!-- ================= QUIZ ================= -->
+    <section id="quiz" hidden>
+      <div class="quiztop">
+        <div class="playmid">
+          <div class="playtitle" id="qCount">Question 1 of 25</div>
+          <div class="bar"><span id="qBar"></span></div>
+        </div>
+        <span class="cat-chip" id="qCat">Topic</span>
+      </div>
+
+      <div class="qcard">
+        <div class="figwrap" id="qFig"></div>
+        <p class="qtext" id="qText"></p>
+        <div class="options" id="qOptions"></div>
+      </div>
+
+      <div class="qnav">
+        <p class="hintline" id="skipHint"></p>
+        <button class="bigbtn primary" id="nextBtn">Next →</button>
+      </div>
+    </section>
+
+    <!-- ================= FINISH ================= -->
+    <section id="finish" hidden>
+      <div class="resultcard">
+        <div class="resemoji" id="finishEmoji">🏆</div>
+        <h2>Your Brain Storm score</h2>
+        <div class="bigscore" id="finishScore">0 / 25</div>
+        <div class="bandname" id="finishBand">Brain Explorer</div>
+        <p class="resmsg" id="finishMsg"></p>
+        <p class="resmsg small" id="finishTime"></p>
+
+        <div class="catrows" id="finishCats"></div>
+
+        <div class="resbtns">
+          <button class="bigbtn primary" id="againBtn">Try again 🔁</button>
+          <button class="bigbtn" id="historyFromFinish">My results 📊</button>
+        </div>
+        <p class="tinyfoot">This is your Brain Storm score from this test. It is not a clinical IQ score.</p>
+      </div>
+      <p class="tinyfoot"><a class="textlink" href="index.html">Back to the 13 games</a></p>
+    </section>
+
+    <!-- ================= HISTORY ================= -->
+    <section id="history" hidden>
+      <div class="resultcard">
+        <h2>My results 📊</h2>
+        <select class="namesel" id="nameFilter" aria-label="Choose a name"></select>
+
+        <div class="resgrid">
+          <div class="resbox"><span id="historyBest">–</span><small>best score</small></div>
+          <div class="resbox"><span id="historyCount">0</span><small>tests done</small></div>
+          <div class="resbox"><span id="historyLast">–</span><small>last test</small></div>
+        </div>
+
+        <div class="histlist" id="historyBody"></div>
+
+        <div class="resbtns">
+          <button class="bigbtn" id="historyBack">← Back</button>
+        </div>
+        <p class="tinyfoot">Saved on this device only. No account, no server.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="iq-core.js"></script>
+<script src="iq-bank.js"></script>
+<script src="iq.js"></script>
+</body>
+</html>

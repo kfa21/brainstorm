@@ -287,6 +287,27 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
 .bigbtn.primary{background:linear-gradient(120deg,#7c3aed,#ec4899); color:#fff; border:none; box-shadow:0 6px 18px rgba(124,58,237,.35)}
 .bigbtn.primary:hover{filter:brightness(1.05)}
 
+/* ===================== iq test banner ===================== */
+.iqbanner{
+  display:flex; align-items:center; gap:14px; text-decoration:none; color:inherit;
+  background:linear-gradient(120deg,#7c3aed,#a855f7 55%,#ec4899);
+  border-radius:24px; padding:16px 18px; margin-bottom:16px;
+  box-shadow:0 14px 30px rgba(124,58,237,.28);
+  transition:transform .16s ease, box-shadow .16s ease;
+}
+.iqbanner:hover, .iqbanner:focus-visible{ transform:translateY(-3px); box-shadow:0 18px 36px rgba(124,58,237,.34); outline:none }
+.iqicon{
+  font-size:1.9rem; width:52px; height:52px; flex:0 0 52px; border-radius:16px;
+  display:grid; place-items:center; background:rgba(255,255,255,.22);
+}
+.iqtext{ display:flex; flex-direction:column; gap:3px; flex:1; min-width:0 }
+.iqtitle{ font-weight:700; font-size:1.08rem; color:#fff; letter-spacing:-.2px }
+.iqsub{ font-size:.85rem; color:#f6ecff; line-height:1.35 }
+.iqgo{
+  font-weight:700; font-size:.9rem; color:#5b21b6; background:#fff;
+  border-radius:999px; padding:9px 16px; white-space:nowrap;
+}
+
 /* ===================== small screens ===================== */
 @media (max-width:520px){
   .app{padding:12px 12px 40px}
@@ -299,4 +320,7 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
   .choice{font-size:1.12rem; min-height:58px}
   .resgrid{grid-template-columns:1fr 1fr 1fr; gap:7px}
   .resbox span{font-size:1.15rem}
+  .iqbanner{padding:14px; border-radius:20px; gap:10px}
+  .iqicon{width:44px; height:44px; flex-basis:44px; font-size:1.6rem}
+  .iqgo{display:none}
 }
