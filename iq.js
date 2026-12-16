@@ -1,5 +1,7 @@
 /* =========================================================
    Brain Storm IQ test — page logic
+   Works signed in (results in the account) or as a guest
+   (results on this device only).
    ========================================================= */
 (function () {
   'use strict';
@@ -9,7 +11,7 @@
 
   const SAVE_KEY = 'brainstorm_iq_v1';
 
-  /* ---------------- saved data (browser only) ---------------- */
+  /* ---------------- local results (guest, and offline copy) ---------------- */
   let store = { name: '', results: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -23,24 +25,26 @@
   }
 
   /* ---------------- state ---------------- */
-  let dealt = [];        // 25 dealt questions with shuffled options
-  let answers = [];      // chosen option index per question, or null
-  let idx = 0;           // current question
-  let startedAt = 0;     // ms timestamp
-  let endsAt = 0;        // ms timestamp for the countdown
+  let dealt = [];
+  let answers = [];
+  let idx = 0;
+  let startedAt = 0;
+  let endsAt = 0;
   let tickId = null;
   let finished = false;
   let playerName = '';
+  let guestMode = false;      // only this page view
+  let authTab = 'in';         // 'in' or 'up'
+  let adminTarget = null;
 
   /* ---------------- helpers ---------------- */
   function show(id) {
-    ['start', 'quiz', 'finish', 'history'].forEach(function (s) {
+    ['start', 'quiz', 'finish', 'history', 'account'].forEach(function (s) {
       const node = $('#' + s);
       if (node) node.hidden = (s !== id);
     });
-    /* the countdown pill only belongs to the test screen */
     const pill = $('#timerPill');
-    if (pill) pill.hidden = (id === 'finish' || id === 'history');
+    if (pill) pill.hidden = (id !== 'quiz' && id !== 'start');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function catOf(id) {
@@ -52,17 +56,128 @@
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   }
+  function secsText(seconds) {
+    const s = Math.max(0, Math.round(Number(seconds) || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    if (m === 0) return r + 's';
+    return m + 'm ' + (r < 10 ? '0' : '') + r + 's';
+  }
 
-  /* ---------------- name + start ---------------- */
-  function startTest() {
-    const input = $('#nameInput');
-    const name = (input.value || '').trim().replace(/\s+/g, ' ');
-    if (!name) {
-      input.classList.add('shake');
-      setTimeout(function () { input.classList.remove('shake'); }, 400);
-      input.focus();
-      $('#startHint').textContent = 'Please type your name first.';
+  /* ---------------- which start card ---------------- */
+  function refreshChrome() {
+    const u = ACCOUNT.user();
+    const signedIn = !!u;
+    $('#authCard').hidden = signedIn || guestMode;
+    $('#memberCard').hidden = !signedIn || guestMode;
+    $('#guestCard').hidden = !(guestMode && !signedIn);
+
+    $('#whoPill').hidden = !signedIn;
+    if (signedIn) $('#whoPill').textContent = '👤 ' + (u.username || u.display_name);
+
+    if (signedIn) {
+      $('#helloName').textContent = 'Hi ' + (u.display_name || u.username) + ' 👋';
+      updateImportHint();
+    }
+    if (guestMode && !signedIn) {
+      $('#guestNameInput').value = $('#guestNameInput').value || store.name || '';
+    }
+  }
+
+  /* ---------------- sign in / sign up form ---------------- */
+  function setAuthTab(which) {
+    authTab = which;
+    $('#tabSignIn').classList.toggle('is-on', which === 'in');
+    $('#tabSignUp').classList.toggle('is-on', which === 'up');
+    $('#nameRow').hidden = (which !== 'up');
+    $('#authSubmit').textContent = (which === 'up') ? 'Make my account' : 'Sign in';
+    $('#passwordInput').setAttribute('autocomplete', which === 'up' ? 'new-password' : 'current-password');
+    $('#authHint').textContent = '';
+  }
+  function setAuthHint(text) {
+    $('#authHint').textContent = text || '';
+  }
+
+  async function submitAuth(e) {
+    if (e) e.preventDefault();
+    const username = $('#usernameInput').value.trim();
+    const password = $('#passwordInput').value;
+    const display = $('#nameInput').value.trim();
+    const btn = $('#authSubmit');
+
+    if (!username) return setAuthHint('Please type a username.');
+    if (!ACCOUNT.usernameLooksOk(username)) {
+      return setAuthHint('Use 3 to 20 letters, numbers, dots or _ for the username.');
+    }
+    if (!password || password.length < 6) return setAuthHint('Use at least 6 marks for the password.');
+    if (authTab === 'up' && !display) return setAuthHint('Please type your name.');
+
+    setAuthHint('');
+    btn.disabled = true;
+    btn.textContent = (authTab === 'up') ? 'Making your account…' : 'Signing in…';
+
+    const out = (authTab === 'up')
+      ? await ACCOUNT.signUp(username, password, display)
+      : await ACCOUNT.signIn(username, password);
+
+    btn.disabled = false;
+    btn.textContent = (authTab === 'up') ? 'Make my account' : 'Sign in';
+
+    if (!out.ok) {
+      setAuthHint(out.error);
       return;
+    }
+    $('#passwordInput').value = '';
+    $('#nameInput').value = '';
+    guestMode = false;
+    await afterSignIn();
+  }
+
+  async function afterSignIn() {
+    await ACCOUNT.ensureFresh();
+    await ACCOUNT.loadProfile();
+    await ACCOUNT.flush();
+    rememberUsername();
+    refreshChrome();
+    show('start');
+  }
+
+  /* the browser remembers the username, so the kid types less next time */
+  function rememberUsername() {
+    const u = ACCOUNT.user();
+    if (!u) return;
+    try { localStorage.setItem('brainstorm_last_username', u.username || ''); } catch (e) { /* ignore */ }
+  }
+  function lastUsername() {
+    try { return localStorage.getItem('brainstorm_last_username') || ''; } catch (e) { return ''; }
+  }
+
+  async function doSignOut() {
+    await ACCOUNT.signOut();
+    guestMode = false;
+    adminTarget = null;
+    refreshChrome();
+    setAuthHint('');
+    show('start');
+  }
+
+  /* ---------------- start the test ---------------- */
+  function startTest(nameFromGuest) {
+    const u = ACCOUNT.user();
+    let name = '';
+    if (u) {
+      name = (u.display_name || u.username || '').trim();
+    } else {
+      const box = $('#guestNameInput');
+      name = (nameFromGuest || box.value || '').trim().replace(/\s+/g, ' ');
+      if (!name) {
+        box.classList.add('shake');
+        setTimeout(function () { box.classList.remove('shake'); }, 400);
+        box.focus();
+        $('#guestHint').textContent = 'Please type your name first.';
+        return;
+      }
+      $('#guestHint').textContent = '';
     }
     playerName = name;
     store.name = name;
@@ -73,13 +188,12 @@
     idx = 0;
     finished = false;
     startedAt = Date.now();
-    $('#startHint').textContent = '';
     show('quiz');
     startTimer();
     renderQuestion();
   }
 
-  /* ---------------- countdown for the whole test ---------------- */
+  /* ---------------- countdown ---------------- */
   function startTimer() {
     endsAt = Date.now() + IQ_MINUTES * 60000;
     paintTimer();
@@ -164,6 +278,22 @@
   }
 
   /* ---------------- finish ---------------- */
+  function toRow(rec, userId) {
+    const band = iqBand(Number(rec.score) || 0, Number(rec.total) || 25);
+    /* topics keeps the score of each topic, as { numbers: 4, logic: 3, ... } */
+    const topics = {};
+    (rec.byCat || []).forEach(function (c) { topics[c.id] = Number(c.got) || 0; });
+    return {
+      user_id: userId,
+      score: Number(rec.score) || 0,
+      total: Number(rec.total) || 25,
+      taken_at: rec.date || new Date().toISOString(),
+      seconds: Math.round((Number(rec.ms) || 0) / 1000),
+      band: band.name,
+      topics: topics
+    };
+  }
+
   function finishTest(timeUp) {
     if (finished) return;
     finished = true;
@@ -185,6 +315,10 @@
       ms: takenMs,
       byCat: res.byCat.map(function (c) { return { id: c.id, got: c.got, total: c.total }; })
     };
+    const u = ACCOUNT.user();
+    /* a result made while signed in belongs to that account already */
+    if (u) rec.account = u.id;
+
     store.name = playerName;
     store.results.push(rec);
     if (store.results.length > 200) store.results = store.results.slice(-200);
@@ -192,6 +326,24 @@
 
     renderFinish(rec, band, res, timeUp);
     show('finish');
+
+    const note = $('#finishSaved');
+    if (!u) {
+      note.dataset.state = '';
+      note.textContent = 'Saved on this device. Sign in to keep results on every device.';
+      return;
+    }
+    note.dataset.state = '';
+    note.textContent = 'Saving to your account…';
+    ACCOUNT.insertResult(toRow(rec, u.id)).then(function (out) {
+      if (out.ok) {
+        note.dataset.state = 'good';
+        note.textContent = 'Saved to your account. It will show on any device.';
+      } else {
+        note.dataset.state = '';
+        note.textContent = 'Saved on this device. It will go to your account when the internet is back.';
+      }
+    });
   }
 
   function renderFinish(rec, band, res, timeUp) {
@@ -217,73 +369,258 @@
     });
   }
 
-  /* ---------------- my results ---------------- */
-  function renderHistory() {
+  /* ---------------- my results: account ---------------- */
+  function setStats(best, count, last) {
+    $('#historyBest').textContent = best === null ? '–' : best;
+    $('#historyCount').textContent = String(count);
+    $('#historyLast').textContent = last || '–';
+  }
+
+  function historyRow(score, total, when, seconds, bandName) {
+    const band = bandName ? { name: bandName, emoji: iqBand(score, total).emoji } : iqBand(Number(score) || 0, Number(total) || 25);
+    const row = document.createElement('div');
+    row.className = 'histrow';
+    row.innerHTML =
+      '<span class="histsym">' + (band.emoji || '🧠') + '</span>' +
+      '<span class="histmain"><b>' + score + ' / ' + total + '</b>' +
+      '<small>' + when + ' · ' + seconds + '</small></span>' +
+      '<span class="histband">' + band.name + '</span>';
+    return row;
+  }
+
+  async function renderAccountHistory() {
+    const body = $('#historyBody');
+    body.innerHTML = '<p class="empty">Loading your results…</p>';
+    $('#historyNote').textContent = '';
+    const res = await ACCOUNT.listResults();
+
+    if (!res.ok) {
+      body.innerHTML = '';
+      $('#historyNote').textContent = res.offline
+        ? 'No internet. These results are from this device only.'
+        : 'Could not reach your account. These results are from this device only.';
+      renderLocalRows(body, store.results.slice().sort(function (a, b) { return new Date(b.date) - new Date(a.date); }));
+      return;
+    }
+
+    const rows = res.rows.slice().sort(function (a, b) { return new Date(b.taken_at) - new Date(a.taken_at); });
+    if (rows.length === 0) {
+      body.innerHTML = '<p class="empty">No finished test yet. Take the test once and your result will show here.</p>';
+      setStats(null, 0, '');
+      return;
+    }
+    let best = rows[0];
+    rows.forEach(function (r) { if (Number(r.score) > Number(best.score)) best = r; });
+    setStats(best.score + '/' + best.total, rows.length, dateText(rows[0].taken_at));
+    body.innerHTML = '';
+    rows.slice(0, 10).forEach(function (r) {
+      body.appendChild(historyRow(r.score, r.total, dateText(r.taken_at), secsText(r.seconds), r.band));
+    });
+    if (rows.length > 10) {
+      const more = document.createElement('p');
+      more.className = 'empty';
+      more.textContent = 'Showing the last 10 tests.';
+      body.appendChild(more);
+    }
+  }
+
+  /* ---------------- my results: guest (this device) ---------------- */
+  function renderLocalRows(body, rows) {
+    if (rows.length === 0) {
+      body.innerHTML = '<p class="empty">No finished test yet. Take the test once and your result will show here.</p>';
+      setStats(null, 0, '');
+      return;
+    }
+    let best = rows[0];
+    rows.forEach(function (r) { if (r.score > best.score) best = r; });
+    setStats(best.score + '/' + best.total, rows.length, dateText(rows[0].date));
+    body.innerHTML = '';
+    rows.slice(0, 10).forEach(function (r) {
+      const band = iqBand(r.score, r.total);
+      body.appendChild(historyRow(r.score, r.total, dateText(r.date), iqTakenText(r.ms), band.name));
+    });
+  }
+
+  function renderGuestHistory() {
     const select = $('#nameFilter');
     const names = [];
     store.results.forEach(function (r) {
       if (names.indexOf(r.name) < 0) names.push(r.name);
     });
-    select.innerHTML = '';
-    if (names.length === 0) {
-      $('#historyBody').innerHTML = '<p class="empty">No finished test yet. Take the test once and your result will show here.</p>';
-      $('#historyBest').textContent = '–';
-      $('#historyCount').textContent = '0';
-      $('#historyLast').textContent = '–';
-      select.hidden = true;
-      return;
-    }
     select.hidden = names.length < 2;
+    select.innerHTML = '';
     names.forEach(function (n) {
       const o = document.createElement('option');
       o.value = n;
       o.textContent = n;
       select.appendChild(o);
     });
-    /* pick the saved name, or the first name that has a result */
-    let target = store.name;
-    if (names.indexOf(target) < 0) target = names[0];
-    select.value = target;
-    renderHistoryFor(target);
-  }
-
-  function renderHistoryFor(name) {
-    const mine = store.results.filter(function (r) { return r.name === name; })
-      .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
-
-    if (mine.length === 0) {
-      $('#historyBody').innerHTML = '<p class="empty">No test for this name yet.</p>';
-      $('#historyBest').textContent = '–';
-      $('#historyCount').textContent = '0';
-      $('#historyLast').textContent = '–';
+    const name = names.indexOf(store.name) >= 0 ? store.name : names[0];
+    if (!name) {
+      renderLocalRows($('#historyBody'), []);
       return;
     }
+    select.value = name;
+    renderGuestName(name);
+  }
 
-    let best = mine[0];
-    mine.forEach(function (r) { if (r.score > best.score) best = r; });
-    $('#historyBest').textContent = best.score + '/' + best.total;
-    $('#historyCount').textContent = String(mine.length);
-    $('#historyLast').textContent = dateText(mine[0].date);
+  function renderGuestName(name) {
+    const mine = store.results
+      .filter(function (r) { return r.name === name; })
+      .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    renderLocalRows($('#historyBody'), mine);
+  }
 
-    const body = $('#historyBody');
-    body.innerHTML = '';
-    mine.slice(0, 10).forEach(function (r) {
-      const band = iqBand(r.score, r.total);
-      const row = document.createElement('div');
-      row.className = 'histrow';
-      row.innerHTML =
-        '<span class="histsym">' + band.emoji + '</span>' +
-        '<span class="histmain"><b>' + r.score + ' / ' + r.total + '</b>' +
-        '<small>' + dateText(r.date) + ' · ' + iqTakenText(r.ms) + '</small></span>' +
-        '<span class="histband">' + band.name + '</span>';
-      body.appendChild(row);
-    });
-    if (mine.length > 10) {
-      const more = document.createElement('p');
-      more.className = 'empty';
-      more.textContent = 'Showing the last 10 tests.';
-      body.appendChild(more);
+  /* ---------------- old results import ---------------- */
+  function localFor(name) {
+    const n = String(name || '').trim().toLowerCase();
+    return store.results.filter(function (r) {
+      if (r.account) return false;            /* already in an account */
+      return String(r.name || '').trim().toLowerCase() === n;
+    }).sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+  }
+  function pendingImport() {
+    const u = ACCOUNT.user();
+    if (!u) return [];
+    if (ACCOUNT.importedFor(u.id)) return [];
+    return localFor(u.display_name || u.username);
+  }
+  function updateImportHint() {
+    const u = ACCOUNT.user();
+    const pending = pendingImport();
+    const hint = $('#importHint');
+    if (!hint) return;
+    if (u && pending.length > 0) {
+      hint.hidden = false;
+      hint.textContent = 'This device has ' + pending.length + ' old result' +
+        (pending.length === 1 ? '' : 's') + ' for you. Open My results to save them to your account.';
+    } else {
+      hint.hidden = true;
     }
+  }
+  function renderImportBox() {
+    const box = $('#importBox');
+    if (!box) return;
+    const pending = pendingImport();
+    if (pending.length === 0) {
+      box.hidden = true;
+      return;
+    }
+    $('#importText').textContent = 'This device has ' + pending.length + ' old result' +
+      (pending.length === 1 ? '' : 's') + ' saved without an account. Save them to your account one time.';
+    box.hidden = false;
+  }
+  async function doImport() {
+    const u = ACCOUNT.user();
+    const pending = pendingImport();
+    if (!u || pending.length === 0) return;
+    const btn = $('#importBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    let sent = 0;
+    for (let i = 0; i < pending.length; i++) {
+      const out = await ACCOUNT.insertResult(toRow(pending[i], u.id));
+      pending[i].account = u.id;             /* do not offer it again */
+      if (out.ok) sent++;
+    }
+    persist();
+    ACCOUNT.markImported(u.id);
+    btn.disabled = false;
+    btn.textContent = 'Save my old results to my account';
+    $('#importBox').hidden = true;
+    updateImportHint();
+    await renderAccountHistory();
+    $('#historyNote').textContent = (sent === pending.length)
+      ? 'Your old results are in your account now.'
+      : 'Some old results are still on this device only. They go up when the internet is back.';
+  }
+
+  /* ---------------- open screens ---------------- */
+  async function openHistory() {
+    const u = ACCOUNT.user();
+    $('#importBox').hidden = true;
+    $('#historyNote').textContent = '';
+    $('#historyWho').textContent = '';
+
+    if (u) {
+      $('#nameFilter').hidden = true;
+      $('#historyWho').textContent = 'Signed in as ' + (u.display_name || u.username) + ' (' + u.username + ').';
+      $('#historyFoot').textContent = 'Results come from your account, so they show on every device.';
+      show('history');
+      await renderAccountHistory();
+      renderImportBox();
+    } else {
+      $('#historyWho').textContent = '';
+      $('#historyFoot').textContent = 'Saved on this device only. Sign in to keep results on every device.';
+      renderGuestHistory();
+      show('history');
+    }
+  }
+
+  function renderAccount() {
+    const u = ACCOUNT.user();
+    if (!u) { show('start'); return; }
+    $('#accWho').textContent = 'Username: ' + u.username + ' · Name: ' + (u.display_name || '—');
+    $('#accSince').textContent = u.created_at ? 'Joined ' + dateText(u.created_at) : '';
+    $('#adminBlock').hidden = !u.is_admin;
+    $('#passHint').textContent = '';
+    $('#delHint').textContent = '';
+    $('#delConfirm').hidden = true;
+    $('#delUsername').value = '';
+    $('#newPass').value = '';
+    $('#newPass2').value = '';
+    adminTarget = null;
+    show('account');
+  }
+
+  /* ---------------- account actions ---------------- */
+  async function savePassword() {
+    const a = $('#newPass').value;
+    const b = $('#newPass2').value;
+    const hint = $('#passHint');
+    if (a.length < 6) { hint.textContent = 'Use at least 6 marks for the new password.'; return; }
+    if (a !== b) { hint.textContent = 'The two passwords are not the same.'; return; }
+    const btn = $('#passBtn');
+    btn.disabled = true;
+    hint.textContent = 'Saving…';
+    const out = await ACCOUNT.changePassword(a);
+    btn.disabled = false;
+    if (!out.ok) { hint.textContent = out.error; return; }
+    hint.textContent = 'Your password is new. Write it down somewhere safe.';
+    $('#newPass').value = '';
+    $('#newPass2').value = '';
+  }
+
+  async function findKidToDelete() {
+    const hint = $('#delHint');
+    hint.textContent = 'Looking…';
+    const out = await ACCOUNT.findKid($('#delUsername').value);
+    if (!out.ok) { hint.textContent = out.error; $('#delConfirm').hidden = true; return; }
+    if (!out.kid) {
+      hint.textContent = 'No kid with that username.';
+      $('#delConfirm').hidden = true;
+      adminTarget = null;
+      return;
+    }
+    adminTarget = out.kid;
+    hint.textContent = 'Found ' + (out.kid.display_name || out.kid.username) + ' (' + out.kid.username + ').';
+    const btn = $('#delConfirm');
+    btn.hidden = false;
+    btn.textContent = 'Delete ' + out.kid.username + ' for good';
+  }
+
+  async function deleteKidNow() {
+    if (!adminTarget) return;
+    const name = adminTarget.username;
+    if (!window.confirm('Delete ' + name + ' and all of their results? This cannot be undone.')) return;
+    const hint = $('#delHint');
+    hint.textContent = 'Deleting…';
+    const out = await ACCOUNT.deleteKid(adminTarget.id);
+    if (!out.ok) { hint.textContent = out.error; return; }
+    hint.textContent = name + ' is deleted. They can sign up again with the same username.';
+    $('#delConfirm').hidden = true;
+    $('#delUsername').value = '';
+    adminTarget = null;
   }
 
   /* ---------------- keyboard ---------------- */
@@ -301,36 +638,86 @@
   /* ---------------- boot ---------------- */
   function init() {
     $('#minutesLine').textContent = IQ_MINUTES + ' minutes';
+    $('#minutesLineGuest').textContent = IQ_MINUTES + ' minutes';
     $('#nameInput').value = store.name || '';
-    $('#nameInput').addEventListener('input', function () { $('#startHint').textContent = ''; });
-    $('#nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') startTest(); });
-    $('#startBtn').addEventListener('click', startTest);
+    $('#usernameInput').value = lastUsername();
+
+    /* auth form */
+    $('#tabSignIn').addEventListener('click', function () { setAuthTab('in'); });
+    $('#tabSignUp').addEventListener('click', function () { setAuthTab('up'); });
+    $('#authForm').addEventListener('submit', submitAuth);
+    $('#usernameInput').addEventListener('input', function () { setAuthHint(''); });
+    $('#passwordInput').addEventListener('input', function () { setAuthHint(''); });
+    $('#nameInput').addEventListener('input', function () { setAuthHint(''); });
+    $('#guestBtn').addEventListener('click', function () {
+      guestMode = true;
+      refreshChrome();
+      $('#guestNameInput').focus();
+    });
+    $('#signInFromGuest').addEventListener('click', function () {
+      guestMode = false;
+      refreshChrome();
+      $('#usernameInput').focus();
+    });
+
+    /* member buttons */
+    $('#startBtn').addEventListener('click', function () { startTest(); });
+    $('#resultsBtn').addEventListener('click', openHistory);
+    $('#accountBtn').addEventListener('click', renderAccount);
+    $('#accountBack').addEventListener('click', function () {
+      if (ACCOUNT.user()) { refreshChrome(); show('start'); } else show('start');
+    });
+    $('#signOutBtn').addEventListener('click', doSignOut);
+
+    /* guest buttons */
+    $('#guestStartBtn').addEventListener('click', function () { startTest(); });
+    $('#guestNameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') startTest(); });
+    $('#guestResultsBtn').addEventListener('click', openHistory);
+
+    /* quiz */
     $('#nextBtn').addEventListener('click', nextQuestion);
-    $('#resultsBtn').addEventListener('click', function () {
-      $('#nameFilter').value = store.name || '';
-      renderHistory();
-      show('history');
-    });
-    $('#historyBack').addEventListener('click', function () {
-      if (dealt.length && finished) show('finish');
-      else { show('start'); }
-    });
     $('#againBtn').addEventListener('click', function () {
-      $('#nameInput').value = store.name || playerName;
+      refreshChrome();
       show('start');
     });
-    $('#historyFromFinish').addEventListener('click', function () {
-      $('#nameFilter').value = store.name || '';
-      renderHistory();
-      show('history');
+    $('#historyFromFinish').addEventListener('click', openHistory);
+    $('#historyBack').addEventListener('click', function () {
+      if (dealt.length && finished) show('finish');
+      else { refreshChrome(); show('start'); }
     });
-    $('#nameFilter').addEventListener('change', function () { renderHistoryFor(this.value); });
+    $('#nameFilter').addEventListener('change', function () { renderGuestName(this.value); });
+
+    /* account actions */
+    $('#passBtn').addEventListener('click', savePassword);
+    $('#delFind').addEventListener('click', findKidToDelete);
+    $('#delConfirm').addEventListener('click', deleteKidNow);
+    $('#importBtn').addEventListener('click', doImport);
+
     document.addEventListener('keydown', keys);
 
-    /* Questions per category, shown on the start screen */
     const total = IQ_BANK.length;
-    $('#bankLine').textContent = total + ' questions in the bank, 5 from each topic in every test.';
-    show('start');
+    const line = total + ' questions in the bank, 5 from each topic in every test.';
+    $('#bankLine') && ($('#bankLine').textContent = line);
+    setAuthTab('in');
+    refreshChrome();
+
+    /* pick up an existing session */
+    if (ACCOUNT.isSignedIn()) {
+      ACCOUNT.ensureFresh().then(function () {
+        return ACCOUNT.loadProfile();
+      }).then(function () {
+        return ACCOUNT.flush();
+      }).then(function () {
+        rememberUsername();
+        refreshChrome();
+        show('start');
+      }).catch(function () {
+        refreshChrome();
+        show('start');
+      });
+    } else {
+      show('start');
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);

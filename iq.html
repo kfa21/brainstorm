@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="iq.css" />
+<link rel="stylesheet" href="account.css" />
 </head>
 <body>
 <div class="app">
@@ -15,39 +16,84 @@
     <a class="brand" href="index.html">🧠 Brain&nbsp;Storm</a>
     <div class="statbar">
       <span class="pill" id="timerPill">⏱ 25:00</span>
+      <span class="pill" id="whoPill" hidden></span>
       <a class="pill navlink" href="index.html">← 13 games</a>
     </div>
   </header>
 
   <main>
-    <!-- ================= START ================= -->
+    <!-- ================= START: SIGNED OUT ================= -->
     <section id="start">
       <div class="hero">
         <h1>Brain Storm IQ Test 🧠</h1>
-        <p>25 questions. 5 topics. 25 minutes. Do your best and see your Brain Storm score.</p>
+        <p>25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.</p>
       </div>
 
-      <div class="startcard">
-        <label class="label" for="nameInput">Your name</label>
-        <input id="nameInput" class="nameinput" type="text" maxlength="20" autocomplete="off"
-               placeholder="Type your name" aria-describedby="startHint" />
-        <p class="hintline" id="startHint"></p>
+      <div class="startcard" id="authCard">
+        <div class="tabs" role="tablist">
+          <button class="tab is-on" id="tabSignIn" type="button">Sign in</button>
+          <button class="tab" id="tabSignUp" type="button">Make an account</button>
+        </div>
 
+        <form id="authForm" novalidate>
+          <label class="label" for="usernameInput">Username</label>
+          <input id="usernameInput" class="nameinput" type="text" autocomplete="username"
+                 autocapitalize="none" spellcheck="false" maxlength="20" placeholder="For example: mia9" />
+
+          <label class="label" for="passwordInput">Password</label>
+          <input id="passwordInput" class="nameinput" type="password" autocomplete="current-password"
+                 maxlength="72" placeholder="At least 6 marks" />
+
+          <div id="nameRow" hidden>
+            <label class="label" for="nameInput">Your name</label>
+            <input id="nameInput" class="nameinput" type="text" autocomplete="off" maxlength="20"
+                   placeholder="For example: Mia" />
+          </div>
+
+          <p class="hintline" id="authHint"></p>
+          <button class="bigbtn primary" id="authSubmit" type="submit">Sign in</button>
+        </form>
+
+        <p class="tinyfoot">
+          <button class="textlink" id="guestBtn" type="button">Play without an account</button>
+        </p>
+        <p class="tinyfoot">No email needed. A username and a password are enough.</p>
+      </div>
+
+      <!-- signed in -->
+      <div class="startcard" id="memberCard" hidden>
+        <h2 class="helloname" id="helloName">Hi!</h2>
         <ul class="facts">
           <li>📝 <b>25 questions</b>, 5 from each of the 5 topics.</li>
           <li>⏱ <b id="minutesLine">25 minutes</b> for the whole test. About 1 minute per question.</li>
-          <li>🎲 Every test picks new questions and mixes the answer order.</li>
-          <li>💾 Your score is saved on this device only.</li>
+          <li>☁️ Your score is saved to your account, so it shows on any device.</li>
         </ul>
-
         <div class="startbtns">
           <button class="bigbtn primary" id="startBtn">Start the test 🚀</button>
           <button class="bigbtn" id="resultsBtn">My results 📊</button>
+          <button class="bigbtn" id="accountBtn">Account ⚙️</button>
         </div>
-        <p class="tinyfoot" id="bankLine"></p>
+        <p class="tinyfoot" id="importHint" hidden></p>
       </div>
 
-      <p class="tinyfoot">This is a fun practice score. It is not a clinical IQ score.</p>
+      <!-- guest -->
+      <div class="startcard" id="guestCard" hidden>
+        <label class="label" for="guestNameInput">Your name</label>
+        <input id="guestNameInput" class="nameinput" type="text" maxlength="20" autocomplete="off" placeholder="Type your name" />
+        <p class="hintline" id="guestHint"></p>
+        <ul class="facts">
+          <li>📝 <b>25 questions</b>, 5 from each of the 5 topics.</li>
+          <li>⏱ <b id="minutesLineGuest">25 minutes</b> for the whole test.</li>
+          <li>💾 Without an account your score stays on this device only.</li>
+        </ul>
+        <div class="startbtns">
+          <button class="bigbtn primary" id="guestStartBtn">Start the test 🚀</button>
+          <button class="bigbtn" id="guestResultsBtn">My results 📊</button>
+        </div>
+        <p class="tinyfoot">
+          <button class="textlink" id="signInFromGuest" type="button">Sign in to keep results on every device</button>
+        </p>
+      </div>
     </section>
 
     <!-- ================= QUIZ ================= -->
@@ -81,6 +127,7 @@
         <div class="bandname" id="finishBand">Brain Explorer</div>
         <p class="resmsg" id="finishMsg"></p>
         <p class="resmsg small" id="finishTime"></p>
+        <p class="savedline" id="finishSaved"></p>
 
         <div class="catrows" id="finishCats"></div>
 
@@ -97,7 +144,8 @@
     <section id="history" hidden>
       <div class="resultcard">
         <h2>My results 📊</h2>
-        <select class="namesel" id="nameFilter" aria-label="Choose a name"></select>
+        <p class="histwho" id="historyWho"></p>
+        <select class="namesel" id="nameFilter" aria-label="Choose a name" hidden></select>
 
         <div class="resgrid">
           <div class="resbox"><span id="historyBest">–</span><small>best score</small></div>
@@ -106,11 +154,55 @@
         </div>
 
         <div class="histlist" id="historyBody"></div>
+        <p class="hintline" id="historyNote"></p>
+
+        <div class="importbox" id="importBox" hidden>
+          <p class="importtext" id="importText"></p>
+          <button class="bigbtn" id="importBtn" type="button">Save my old results to my account</button>
+        </div>
 
         <div class="resbtns">
           <button class="bigbtn" id="historyBack">← Back</button>
         </div>
-        <p class="tinyfoot">Saved on this device only. No account, no server.</p>
+        <p class="tinyfoot" id="historyFoot"></p>
+      </div>
+    </section>
+
+    <!-- ================= ACCOUNT ================= -->
+    <section id="account" hidden>
+      <div class="resultcard">
+        <h2>Account ⚙️</h2>
+        <p class="histwho" id="accWho"></p>
+        <p class="tinyfoot" id="accSince"></p>
+
+        <div class="accblock">
+          <h3>Change password</h3>
+          <label class="label" for="newPass">New password</label>
+          <input id="newPass" class="nameinput" type="password" autocomplete="new-password" maxlength="72"
+                 placeholder="At least 6 marks" />
+          <label class="label" for="newPass2">Type it again</label>
+          <input id="newPass2" class="nameinput" type="password" autocomplete="new-password" maxlength="72" />
+          <p class="hintline" id="passHint"></p>
+          <button class="bigbtn" id="passBtn" type="button">Save new password</button>
+        </div>
+
+        <div class="accblock" id="adminBlock" hidden>
+          <h3>Grown-up tools</h3>
+          <p class="hintline">Delete a kid account and all of its results.</p>
+          <label class="label" for="delUsername">Kid username</label>
+          <input id="delUsername" class="nameinput" type="text" autocomplete="off" autocapitalize="none"
+                 spellcheck="false" maxlength="20" />
+          <p class="hintline" id="delHint"></p>
+          <div class="resbtns">
+            <button class="bigbtn" id="delFind" type="button">Find the kid</button>
+            <button class="bigbtn danger" id="delConfirm" type="button" hidden>Delete for good</button>
+          </div>
+        </div>
+
+        <div class="resbtns">
+          <button class="bigbtn" id="accountBack" type="button">← Back</button>
+          <button class="bigbtn" id="signOutBtn" type="button">Sign out</button>
+        </div>
       </div>
     </section>
   </main>
@@ -118,6 +210,7 @@
 
 <script src="iq-core.js"></script>
 <script src="iq-bank.js"></script>
+<script src="account.js"></script>
 <script src="iq.js"></script>
 </body>
 </html>

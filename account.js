@@ -1,0 +1,385 @@
+/* =========================================================
+   Brain Storm accounts — Supabase Auth + REST, plain fetch
+
+   A kid signs up with a username, a password and a name.
+   The username becomes the login address under the hood
+   (username@brainstorm.kids). The site never shows it and
+   never sends mail to it.
+
+   Tables (already in the project):
+     profiles: id (auth user id), username, display_name,
+               created_at, is_admin
+     results:  id, user_id, score, total, taken_at, seconds, band
+   A trigger makes the profile row at sign-up, from the user
+   metadata keys username and display_name.
+   ========================================================= */
+const ACCOUNT = (function () {
+  'use strict';
+
+  const SB_URL = 'https://kqifndeycnohvjtcqixt.supabase.co';
+  const SB_KEY = 'sb_publishable_hDesel_koW-8-ZOkRYGAvw_hEa9aSHK';
+  const DOMAIN = 'brainstorm.kids';
+
+  const SESSION_KEY = 'brainstorm_session_v1';
+  const OUTBOX_KEY = 'brainstorm_outbox_v1';
+  const IMPORT_KEY = 'brainstorm_imported_v1';
+
+  /* ---------------- saved session (browser only) ---------------- */
+  let session = null;
+  try {
+    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (raw && raw.access_token && raw.user && raw.user.id) session = raw;
+  } catch (e) { session = null; }
+
+  function store(next) {
+    session = next;
+    try {
+      if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch (e) { /* storage blocked or full */ }
+  }
+
+  function user() { return session ? session.user : null; }
+  function isSignedIn() { return !!(session && session.user && session.user.id); }
+
+  function cleanUsername(name) {
+    return String(name || '').trim().toLowerCase().replace(/\s+/g, '');
+  }
+  function emailFor(name) { return cleanUsername(name) + '@' + DOMAIN; }
+  function usernameLooksOk(name) {
+    return /^[a-z0-9][a-z0-9_.]{2,19}$/.test(cleanUsername(name));
+  }
+
+  /* ---------------- small helpers ---------------- */
+  function baseHeaders() {
+    const h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+    if (session && session.access_token) h.Authorization = 'Bearer ' + session.access_token;
+    return h;
+  }
+  async function toJson(res) {
+    try { return await res.json(); } catch (e) { return null; }
+  }
+  function friendly(body, fallback) {
+    const raw = body ? (body.msg || body.error_description || body.message || body.error || '') : '';
+    const s = String(raw).toLowerCase();
+    if (s.indexOf('already registered') >= 0 || s.indexOf('already been registered') >= 0 || s.indexOf('user already exists') >= 0) {
+      return 'That username is taken. Pick another one.';
+    }
+    if (s.indexOf('invalid login') >= 0 || s.indexOf('invalid credentials') >= 0) {
+      return 'That username and password do not match.';
+    }
+    if (s.indexOf('rate limit') >= 0 || s.indexOf('too many') >= 0) {
+      return 'Too many tries. Wait a minute, then try again.';
+    }
+    if (s.indexOf('password') >= 0) {
+      return 'Use at least 6 marks for the password.';
+    }
+    if (s.indexOf('username') >= 0) {
+      return 'That username is not allowed. Try another one.';
+    }
+    return fallback;
+  }
+  function netError() {
+    return 'No internet. Your result stays on this device.';
+  }
+
+  /* ---------------- request wrappers ---------------- */
+  async function api(path, opts) {
+    opts = opts || {};
+    const headers = Object.assign(baseHeaders(), opts.headers || {});
+    let res;
+    try {
+      res = await fetch(SB_URL + path, Object.assign({}, opts, { headers: headers }));
+    } catch (e) {
+      return { ok: false, offline: true, status: 0, body: null, error: netError() };
+    }
+    if (res.status === 401 && session && session.refresh_token) {
+      const fresh = await refresh();
+      if (fresh) {
+        const again = await fetch(SB_URL + path, Object.assign({}, opts, {
+          headers: Object.assign(baseHeaders(), opts.headers || {})
+        })).catch(function () { return null; });
+        if (again) return { ok: again.ok, status: again.status, body: await toJson(again), error: null };
+      }
+    }
+    return { ok: res.ok, status: res.status, body: await toJson(res), error: null };
+  }
+
+  async function authCall(path, body) {
+    let res;
+    try {
+      res = await fetch(SB_URL + path, {
+        method: 'POST',
+        headers: baseHeaders(),
+        body: JSON.stringify(body || {})
+      });
+    } catch (e) {
+      return { ok: false, offline: true, body: null };
+    }
+    return { ok: res.ok, status: res.status, body: await toJson(res) };
+  }
+
+  function sessionFrom(body, before) {
+    const meta = (body.user && body.user.user_metadata) || {};
+    const old = (before && before.user) || {};
+    return {
+      access_token: body.access_token,
+      refresh_token: body.refresh_token || (before && before.refresh_token) || null,
+      expires_at: Math.floor(Date.now() / 1000) + (Number(body.expires_in) || 3600),
+      user: {
+        id: body.user.id,
+        username: meta.username || old.username || '',
+        display_name: meta.display_name || old.display_name || '',
+        is_admin: old.is_admin || false,
+        created_at: old.created_at || null
+      }
+    };
+  }
+
+  /* ---------------- sign up, sign in, refresh ---------------- */
+  async function signUp(username, password, displayName) {
+    const name = cleanUsername(username);
+    const shown = String(displayName || '').trim();
+    if (!usernameLooksOk(name)) return { ok: false, error: 'Use 3 to 20 letters, numbers, dots or _ for the username.' };
+    if (!password || password.length < 6) return { ok: false, error: 'Use at least 6 marks for the password.' };
+    if (!shown) return { ok: false, error: 'Please type your name.' };
+
+    const out = await authCall('/auth/v1/signup', {
+      email: emailFor(name),
+      password: password,
+      data: { username: name, display_name: shown }
+    });
+    if (out.offline) return { ok: false, error: 'No internet. You can play without an account.' };
+    if (!out.ok) return { ok: false, error: friendly(out.body, 'The account was not made. Try again.') };
+    if (!out.body || !out.body.access_token) {
+      return { ok: false, error: 'The account was made. Now sign in with your password.' };
+    }
+    store(sessionFrom(out.body, null));
+    await loadProfile();
+    return { ok: true };
+  }
+
+  async function signIn(username, password) {
+    const name = cleanUsername(username);
+    if (!name) return { ok: false, error: 'Please type your username.' };
+    if (!password) return { ok: false, error: 'Please type your password.' };
+
+    const out = await authCall('/auth/v1/token?grant_type=password', {
+      email: emailFor(name),
+      password: password
+    });
+    if (out.offline) return { ok: false, error: 'No internet. You can play without an account.' };
+    if (!out.ok || !out.body || !out.body.access_token) {
+      return { ok: false, error: friendly(out.body, 'That username and password do not match.') };
+    }
+    store(sessionFrom(out.body, null));
+    await loadProfile();
+    return { ok: true };
+  }
+
+  async function refresh() {
+    if (!session || !session.refresh_token) return false;
+    const out = await authCall('/auth/v1/token?grant_type=refresh_token', {
+      refresh_token: session.refresh_token
+    });
+    /* no internet is not the same as a dead session: keep the kid signed in */
+    if (out.offline) return false;
+    if (!out.ok || !out.body || !out.body.access_token) {
+      store(null);
+      return false;
+    }
+    store(sessionFrom(out.body, session));
+    return true;
+  }
+
+  async function ensureFresh() {
+    if (!session) return false;
+    const left = (session.expires_at || 0) - Math.floor(Date.now() / 1000);
+    if (left < 120) return refresh();
+    return true;
+  }
+
+  async function signOut() {
+    if (session) {
+      try {
+        await fetch(SB_URL + '/auth/v1/logout', { method: 'POST', headers: baseHeaders() });
+      } catch (e) { /* local sign out is enough */ }
+    }
+    store(null);
+  }
+
+  async function changePassword(password) {
+    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
+    if (!password || password.length < 6) return { ok: false, error: 'Use at least 6 marks for the new password.' };
+    await ensureFresh();
+    let res;
+    try {
+      res = await fetch(SB_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: baseHeaders(),
+        body: JSON.stringify({ password: password })
+      });
+    } catch (e) {
+      return { ok: false, error: 'No internet. Try again when you are online.' };
+    }
+    const body = await toJson(res);
+    if (!res.ok) return { ok: false, error: friendly(body, 'The password did not change. Try again.') };
+    return { ok: true };
+  }
+
+  /* ---------------- profile ---------------- */
+  async function loadProfile() {
+    const u = user();
+    if (!u) return null;
+    const res = await api('/rest/v1/profiles?select=id,username,display_name,created_at,is_admin&id=eq.' +
+      encodeURIComponent(u.id));
+    if (res.ok && Array.isArray(res.body) && res.body.length > 0) {
+      const p = res.body[0];
+      store(Object.assign({}, session, {
+        user: Object.assign({}, u, {
+          username: p.username || u.username,
+          display_name: p.display_name || u.display_name,
+          is_admin: !!p.is_admin,
+          created_at: p.created_at || u.created_at
+        })
+      }));
+      return p;
+    }
+    return null;
+  }
+
+  /* ---------------- results ---------------- */
+  async function listResults() {
+    const u = user();
+    if (!u) return { ok: false, rows: [], error: 'Not signed in.' };
+    const path = '/rest/v1/results?select=id,score,total,taken_at,seconds,band,topics&user_id=eq.' +
+      encodeURIComponent(u.id) + '&order=taken_at.desc&limit=30';
+    const res = await api(path);
+    if (!res.ok) {
+      return { ok: false, rows: [], offline: !!res.offline, error: res.error || 'Could not load your results.' };
+    }
+    return { ok: true, rows: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  async function insertRow(row) {
+    const res = await api('/rest/v1/results', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify([row])
+    });
+    return res;
+  }
+
+  async function insertResult(row) {
+    if (!isSignedIn()) return { ok: false, offline: true };
+    const res = await insertRow(row);
+    if (!res.ok) {
+      queue(row);
+      return { ok: false, offline: !!res.offline, error: res.error };
+    }
+    return { ok: true };
+  }
+
+  /* ---------------- outbox: results that could not be sent ---------------- */
+  function readOutbox() {
+    try {
+      const list = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+  function writeOutbox(list) {
+    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(list.slice(-50))); } catch (e) { /* ignore */ }
+  }
+  function queue(row) {
+    const list = readOutbox();
+    list.push(row);
+    writeOutbox(list);
+  }
+  async function flush() {
+    const u = user();
+    if (!u) return 0;
+    const list = readOutbox();
+    if (list.length === 0) return 0;
+    const keep = [];
+    let sent = 0;
+    for (let i = 0; i < list.length; i++) {
+      const row = Object.assign({}, list[i], { user_id: u.id });
+      const res = await insertRow(row);
+      if (res.ok) sent++;
+      else keep.push(list[i]);
+    }
+    writeOutbox(keep);
+    return sent;
+  }
+
+  /* ---------------- old results: one-time import marker ---------------- */
+  function importedFor(id) {
+    try {
+      const list = JSON.parse(localStorage.getItem(IMPORT_KEY) || '[]');
+      return Array.isArray(list) && list.indexOf(id) >= 0;
+    } catch (e) { return false; }
+  }
+  function markImported(id) {
+    try {
+      const list = JSON.parse(localStorage.getItem(IMPORT_KEY) || '[]');
+      const arr = Array.isArray(list) ? list : [];
+      if (arr.indexOf(id) < 0) arr.push(id);
+      localStorage.setItem(IMPORT_KEY, JSON.stringify(arr));
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- admin: find and delete a kid ---------------- */
+  async function findKid(username) {
+    const name = cleanUsername(username);
+    if (!name) return { ok: false, error: 'Type the kid username first.' };
+    const res = await api('/rest/v1/profiles?select=id,username,display_name,created_at&username=eq.' +
+      encodeURIComponent(name));
+    if (!res.ok) return { ok: false, error: 'Could not look up that username.' };
+    return { ok: true, kid: (Array.isArray(res.body) && res.body[0]) || null };
+  }
+
+  async function deleteKid(id) {
+    if (!id) return { ok: false, error: 'No kid to delete.' };
+    await ensureFresh();
+    let res = await api('/rest/v1/rpc/admin_delete_kid', {
+      method: 'POST',
+      body: JSON.stringify({ target: id })
+    });
+    /* the database may name the argument kid_id instead of target */
+    if (!res.ok && res.body && String(res.body.message || '').indexOf('Could not find the function') >= 0) {
+      res = await api('/rest/v1/rpc/admin_delete_kid', {
+        method: 'POST',
+        body: JSON.stringify({ kid_id: id })
+      });
+    }
+    if (!res.ok) {
+      const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
+      if (msg.indexOf('not allowed') >= 0 || msg.indexOf('permission') >= 0) {
+        return { ok: false, error: 'Only a grown-up admin can delete an account.' };
+      }
+      return { ok: false, error: 'Could not delete that account. Try again.' };
+    }
+    return { ok: true };
+  }
+
+  return {
+    user: user,
+    isSignedIn: isSignedIn,
+    usernameLooksOk: usernameLooksOk,
+    cleanUsername: cleanUsername,
+    signUp: signUp,
+    signIn: signIn,
+    signOut: signOut,
+    refresh: refresh,
+    ensureFresh: ensureFresh,
+    loadProfile: loadProfile,
+    changePassword: changePassword,
+    listResults: listResults,
+    insertResult: insertResult,
+    flush: flush,
+    importedFor: importedFor,
+    markImported: markImported,
+    findKid: findKid,
+    deleteKid: deleteKid
+  };
+})();

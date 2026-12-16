@@ -9,8 +9,10 @@ from Brain Rookie to IQ Legend. Best scores and XP are saved in the browser
 storage on the device.
 
 The site also has an IQ test page: `iq.html`. It is a timed test of 25 questions,
-5 from each of 5 topics, drawn from a bank of more than 100 questions. It saves
-results in the browser only. There is no account and no server yet.
+5 from each of 5 topics, drawn from a bank of more than 100 questions. A kid can
+make an account with a username, a password and a name, and then the results
+follow them to any device. A test can still be played without an account; those
+results stay on that one device.
 
 ## How to open it
 
@@ -52,6 +54,50 @@ Open `iq.html`, or tap the purple IQ Test banner on the home page.
 - Finished tests stay in the browser. "My results" shows your best score and a
   short history.
 
+## Accounts
+
+A kid makes an account on `iq.html` with a username, a password and a name. No
+email is needed. The sign-in screen has two tabs: "Sign in" and "Make an
+account".
+
+The accounts run on Supabase (project `kqifndeycnohvjtcqixt`):
+
+- Sign-up, sign-in, refresh and password change use Supabase Auth over plain
+  HTTPS calls, with the publishable key. There is no other server.
+- A kid has no email, so the username is turned into a login address under the
+  hood: `username@brainstorm.kids`, all lowercase. The page never shows this
+  address and never sends mail to it. The kid only ever sees the username.
+- A database trigger (`handle_new_user`) makes the `profiles` row at sign-up,
+  from the user metadata keys `username` and `display_name`. The page never
+  writes to `profiles`.
+- Row rules on `results` let a kid read and add only their own rows, so a kid
+  cannot see another kid's scores.
+
+Data kept per test in `results`:
+
+| Field | Meaning |
+| --- | --- |
+| `score`, `total` | Right answers, out of 25. |
+| `taken_at` | When the test was finished. An imported old result keeps its own date. |
+| `seconds` | Time taken. |
+| `band` | Words for the result, for example "Sharp Thinker". |
+| `topics` | Right answers for each topic: `{ numbers, logic, shapes, words, memory }`. |
+
+Other account rules:
+
+- No password reset by email. A kid changes the password while signed in. If a
+  password is lost, a grown-up deletes the account with the admin tools on the
+  Account screen, and the kid signs up again with the same username.
+- Only an account with `profiles.is_admin` true can delete a kid. The page calls
+  `admin_delete_kid`, which deletes the auth user, and with it the profile and
+  the results.
+- The browser keeps the username and a session token, so a kid stays signed in
+  and types only the password next time. A password is never kept in the browser.
+- A result made with no internet is kept on the device and sent to the account
+  the next time the page opens online.
+- The button "Save my old results to my account" moves results from before the
+  accounts piece into the account one time, with their original dates.
+
 ## Files
 
 | File | What it does |
@@ -64,7 +110,9 @@ Open `iq.html`, or tap the purple IQ Test banner on the home page.
 | `iq.css` | Styling for the IQ test page. |
 | `iq-core.js` | IQ test logic: dealing questions, scoring, result bands. |
 | `iq-bank.js` | The question bank and the inline SVG pictures. |
-| `iq.js` | IQ test page: name, timer, answers, results and history. |
+| `iq.js` | IQ test page: name, timer, answers, results, history and account screens. |
+| `account.js` | Accounts: sign up, sign in, password change, results and admin delete. |
+| `account.css` | Styling for the sign-in and account screens. |
 | `tools/iq-test.js` | A small Node script that checks the bank and the scoring. |
 
 The keyboard keys `1` to `4` pick the first four answers. Run

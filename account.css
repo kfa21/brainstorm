@@ -1,0 +1,50 @@
+/* =========================================================
+   Brain Storm accounts — styles for the sign-in and account
+   screens. Same colours and rounded shapes as the rest.
+   ========================================================= */
+
+/* ---------- tabs ---------- */
+.tabs{ display:flex; gap:8px; background:#f6f1ff; border-radius:16px; padding:5px; margin-bottom:18px; }
+.tab{
+  flex:1; padding:11px 8px; border-radius:12px; font-weight:700; font-size:.92rem;
+  color:#6d5b9b; background:transparent; transition:background .15s, color .15s, box-shadow .15s;
+}
+.tab.is-on{ background:#fff; color:var(--brand); box-shadow:0 3px 10px rgba(76,29,149,.12); }
+
+/* ---------- form ---------- */
+#authForm{ display:grid; gap:6px; }
+#authForm .nameinput{ margin-bottom:10px; }
+#nameRow{ display:grid; gap:6px; }
+#nameRow[hidden]{ display:none; }
+#authSubmit{ margin-top:8px; width:100%; }
+.helloname{ font-size:1.4rem; letter-spacing:-.3px; margin-bottom:14px; }
+.savedline{ font-size:.86rem; color:var(--muted); font-weight:600; margin-top:6px; min-height:1.2em; }
+.savedline[data-state="good"]{ color:var(--good); }
+.histwho{ font-size:.9rem; color:#4b3a78; font-weight:600; margin-bottom:6px; }
+
+/* ---------- import old results ---------- */
+.importbox{
+  background:#faf7ff; border:3px dashed #ddd0ff; border-radius:18px;
+  padding:14px; margin:14px 0 18px; display:grid; gap:10px;
+}
+.importtext{ font-size:.86rem; color:#4b3a78; line-height:1.4; }
+.importbox .bigbtn{ justify-self:center; }
+
+/* ---------- account screen ---------- */
+.accblock{
+  text-align:left; background:#faf7ff; border-radius:18px;
+  padding:16px; margin:16px 0;
+}
+.accblock h3{ margin:0 0 10px; font-size:1rem; letter-spacing:-.2px; }
+.accblock .label{ margin-top:8px; }
+.accblock .nameinput{ font-size:1rem; padding:12px 14px; }
+.accblock .bigbtn{ margin-top:10px; }
+.accblock .resbtns{ margin-top:10px; justify-content:flex-start; }
+.bigbtn.danger{ color:#b91c1c; border-color:#fecaca; box-shadow:0 4px 0 #fee2e2; }
+.bigbtn.danger:hover{ background:#fef2f2; }
+.bigbtn:disabled{ opacity:.6; cursor:default; transform:none; }
+
+@media (max-width:520px){
+  .accblock{ padding:14px 12px; }
+  .accblock .resbtns .bigbtn{ flex:1 1 auto; }
+}
