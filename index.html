@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brain Quest 🧠 — 13 brain games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">🧠 Brain&nbsp;Quest</div>
+    <div class="statbar">
+      <span class="pill" id="rankPill"><span id="rankName">🌱 Brain Rookie</span></span>
+      <span class="pill">⭐ <span id="xp">0</span> XP</span>
+      <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">🔊</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= HOME ================= -->
+    <section id="home">
+      <div class="hero">
+        <h1>Play. Think. Level&nbsp;up. 🚀</h1>
+        <p>13 quick brain games made for 9-year-old geniuses. Every correct answer earns XP and stars — how far up the brain ranks can you climb?</p>
+        <div class="rankwrap">
+          <div class="rankbar"><span id="rankBar"></span></div>
+          <div class="ranklabel" id="rankNext">0 XP to Sharp Thinker</div>
+        </div>
+      </div>
+      <div class="grid" id="gameGrid"></div>
+      <p class="tinyfoot">Tip: progress is saved on this device. Play a little every day to keep your brain sharp! 🧠</p>
+    </section>
+
+    <!-- ================= PLAY ================= -->
+    <section id="play" hidden>
+      <div class="playtop">
+        <button class="ghost" id="backBtn">← Games</button>
+        <div class="playmid">
+          <div class="playtitle" id="playTitle">Game</div>
+          <div class="playround" id="roundLine">Round 1 of 8</div>
+          <div class="bar"><span id="bar"></span></div>
+        </div>
+        <div class="scorepill" id="scoreLine">✅ 0/8</div>
+      </div>
+      <div class="stage" id="stage"></div>
+      <div class="feedback" id="feedback" data-state=""></div>
+    </section>
+
+    <!-- ================= RESULTS ================= -->
+    <section id="results" hidden>
+      <div class="resultcard">
+        <div class="resemoji" id="resEmoji">🏆</div>
+        <h2 id="resTitle">Round complete!</h2>
+        <div class="stars" id="resStars">☆☆☆</div>
+        <p class="resmsg" id="resMsg"></p>
+        <div class="resgrid">
+          <div class="resbox"><span id="resScore">0</span><small>correct</small></div>
+          <div class="resbox"><span id="resXp">+0</span><small>XP earned</small></div>
+          <div class="resbox"><span id="resBest">0</span><small>your best</small></div>
+        </div>
+        <div class="resbtns">
+          <button class="bigbtn primary" id="againBtn">Play again 🔁</button>
+          <button class="bigbtn" id="homeBtn">Pick another game 🎮</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script src="games.js"></script>
+</body>
+</html>
