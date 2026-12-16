@@ -283,10 +283,13 @@
     /* topics keeps the score of each topic, as { numbers: 4, logic: 3, ... } */
     const topics = {};
     (rec.byCat || []).forEach(function (c) { topics[c.id] = Number(c.got) || 0; });
+    const score = Number(rec.score) || 0;
+    const total = Number(rec.total) || 25;
     return {
       user_id: userId,
-      score: Number(rec.score) || 0,
-      total: Number(rec.total) || 25,
+      score: score,
+      total: total,
+      iq_score: iqScale(score, total),
       taken_at: rec.date || new Date().toISOString(),
       seconds: Math.round((Number(rec.ms) || 0) / 1000),
       band: band.name,
@@ -348,7 +351,8 @@
 
   function renderFinish(rec, band, res, timeUp) {
     $('#finishEmoji').textContent = band.emoji;
-    $('#finishScore').textContent = res.score + ' / ' + res.total;
+    $('#finishScore').innerHTML = 'IQ ' + iqScale(res.score, res.total) +
+      ' <small>(' + res.score + '/' + res.total + ')</small>';
     $('#finishBand').textContent = band.name;
     $('#finishMsg').textContent = band.msg;
     $('#finishTime').textContent = timeUp
@@ -376,13 +380,14 @@
     $('#historyLast').textContent = last || '–';
   }
 
-  function historyRow(score, total, when, seconds, bandName) {
+  function historyRow(score, total, when, seconds, bandName, iqScore) {
     const band = bandName ? { name: bandName, emoji: iqBand(score, total).emoji } : iqBand(Number(score) || 0, Number(total) || 25);
+    const iq = (iqScore === null || iqScore === undefined) ? iqScale(score, total) : Number(iqScore);
     const row = document.createElement('div');
     row.className = 'histrow';
     row.innerHTML =
       '<span class="histsym">' + (band.emoji || '🧠') + '</span>' +
-      '<span class="histmain"><b>' + score + ' / ' + total + '</b>' +
+      '<span class="histmain"><b>IQ ' + iq + ' (' + score + '/' + total + ')</b>' +
       '<small>' + when + ' · ' + seconds + '</small></span>' +
       '<span class="histband">' + band.name + '</span>';
     return row;
@@ -411,10 +416,10 @@
     }
     let best = rows[0];
     rows.forEach(function (r) { if (Number(r.score) > Number(best.score)) best = r; });
-    setStats(best.score + '/' + best.total, rows.length, dateText(rows[0].taken_at));
+    setStats('IQ ' + iqScale(best.score, best.total), rows.length, dateText(rows[0].taken_at));
     body.innerHTML = '';
     rows.slice(0, 10).forEach(function (r) {
-      body.appendChild(historyRow(r.score, r.total, dateText(r.taken_at), secsText(r.seconds), r.band));
+      body.appendChild(historyRow(r.score, r.total, dateText(r.taken_at), secsText(r.seconds), r.band, r.iq_score));
     });
     if (rows.length > 10) {
       const more = document.createElement('p');
@@ -433,7 +438,7 @@
     }
     let best = rows[0];
     rows.forEach(function (r) { if (r.score > best.score) best = r; });
-    setStats(best.score + '/' + best.total, rows.length, dateText(rows[0].date));
+    setStats('IQ ' + iqScale(best.score, best.total), rows.length, dateText(rows[0].date));
     body.innerHTML = '';
     rows.slice(0, 10).forEach(function (r) {
       const band = iqBand(r.score, r.total);
@@ -572,7 +577,86 @@
     $('#newPass').value = '';
     $('#newPass2').value = '';
     adminTarget = null;
+    $('#kidResults').hidden = true;
+    $('#kidHint').textContent = '';
     show('account');
+    if (u.is_admin) loadKidList();
+  }
+
+  /* ---------------- admin: all kids ---------------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  async function loadKidList() {
+    const box = $('#kidList');
+    const hint = $('#kidHint');
+    $('#kidResults').hidden = true;
+    box.hidden = false;
+    box.innerHTML = '<p class="empty">Loading kids…</p>';
+    hint.textContent = '';
+    const out = await ACCOUNT.listKids();
+    if (!out.ok) {
+      box.innerHTML = '';
+      hint.textContent = out.error;
+      return;
+    }
+    if (out.kids.length === 0) {
+      box.innerHTML = '<p class="empty">No kid account yet.</p>';
+      return;
+    }
+    box.innerHTML = '';
+    out.kids.forEach(function (k) {
+      const tests = Number(k.tests) || 0;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'kidrow';
+      const iq = (k.best_iq === null || k.best_iq === undefined)
+        ? iqScale(k.best_score, k.best_total) : Number(k.best_iq);
+      const score = tests > 0
+        ? '<span class="kidscore"><b>IQ ' + iq + '</b><small>(' + k.best_score + '/' + k.best_total + ')</small></span>'
+        : '<span class="kidscore"><small>No test yet</small></span>';
+      b.innerHTML =
+        '<span class="kidmain"><b>' + esc(k.display_name || k.username) + '</b>' +
+        '<small>@' + esc(k.username) + ' · ' + tests + ' test' + (tests === 1 ? '' : 's') + '</small></span>' +
+        score +
+        '<span class="kidlast">' + (k.last_taken ? 'Last test: ' + dateText(k.last_taken) : 'No test yet') + '</span>';
+      b.addEventListener('click', function () { openKid(k); });
+      box.appendChild(b);
+    });
+  }
+
+  async function openKid(k) {
+    const panel = $('#kidResults');
+    const body = $('#kidResultsBody');
+    const hint = $('#kidHint');
+    $('#kidResultsName').textContent = (k.display_name || k.username) + ' (@' + k.username + ')';
+    body.innerHTML = '<p class="empty">Loading results…</p>';
+    hint.textContent = '';
+    $('#kidList').hidden = true;
+    panel.hidden = false;
+    const out = await ACCOUNT.kidResults(k.id);
+    if (!out.ok) {
+      body.innerHTML = '';
+      hint.textContent = out.error;
+      return;
+    }
+    if (out.rows.length === 0) {
+      body.innerHTML = '<p class="empty">No finished test yet.</p>';
+      return;
+    }
+    body.innerHTML = '';
+    out.rows.forEach(function (r) {
+      body.appendChild(historyRow(r.score, r.total, dateText(r.taken_at), secsText(r.seconds), r.band, r.iq_score));
+    });
+  }
+
+  function closeKid() {
+    $('#kidResults').hidden = true;
+    $('#kidList').hidden = false;
+    $('#kidHint').textContent = '';
   }
 
   /* ---------------- account actions ---------------- */
@@ -642,6 +726,7 @@
     $('#delConfirm').hidden = true;
     $('#delUsername').value = '';
     adminTarget = null;
+    loadKidList();
   }
 
   /* ---------------- keyboard ---------------- */
@@ -713,6 +798,7 @@
     $('#passBtn').addEventListener('click', savePassword);
     $('#delFind').addEventListener('click', findKidToDelete);
     $('#delConfirm').addEventListener('click', deleteKidNow);
+    $('#kidBack').addEventListener('click', closeKid);
     $('#importBtn').addEventListener('click', doImport);
 
     document.addEventListener('keydown', keys);

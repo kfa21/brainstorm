@@ -49,8 +49,11 @@ Open `iq.html`, or tap the purple IQ Test banner on the home page.
   answer order, so two tests are never the same.
 - Most picture questions draw their own shapes with inline SVG. There are no
   image files.
-- The result is a score out of 25, a score for each topic, and a kid-friendly
-  band such as "Sharp Thinker". It is not a clinical IQ score.
+- The result shows an IQ-style score on the usual scale (mean 100, standard
+  deviation 15, so 15 right out of 25 = 100) with the raw score beside it, for
+  example "IQ 100 (15/25)". It also shows a score for each topic and a
+  kid-friendly band such as "Sharp Thinker". The IQ score is an estimate for fun
+  and practice. It is not a clinical IQ test.
 - Finished tests stay in the browser. "My results" shows your best score and a
   short history.
 
@@ -78,6 +81,7 @@ Data kept per test in `results`:
 | Field | Meaning |
 | --- | --- |
 | `score`, `total` | Right answers, out of 25. |
+| `iq_score` | IQ-style score: mean 100, standard deviation 15. 15/25 = 100. |
 | `taken_at` | When the test was finished. An imported old result keeps its own date. |
 | `seconds` | Time taken. |
 | `band` | Words for the result, for example "Sharp Thinker". |
@@ -93,6 +97,11 @@ Other account rules:
 - Only an account with `profiles.is_admin` true can delete a kid. The page calls
   `admin_delete_kid`, which deletes the auth user, and with it the profile and
   the results.
+- An admin also sees a list of all kids on the Account screen: username, display
+  name, tests taken, best IQ score and last test date. Tapping a kid shows that
+  kid's results. The list comes from `admin_list_kids` and `admin_kid_results`,
+  two functions that check `profiles.is_admin`. The row rules (RLS) do not
+  change: a normal kid still reads only their own rows.
 - The browser keeps the username and a session token, so a kid stays signed in
   and types only the password next time. A password is never kept in the browser.
 - A result made with no internet is kept on the device and sent to the account
@@ -113,7 +122,9 @@ Other account rules:
 | `iq-core.js` | IQ test logic: dealing questions, scoring, result bands. |
 | `iq-bank.js` | The question bank and the inline SVG pictures. |
 | `iq.js` | IQ test page: name, timer, answers, results, history and account screens. |
-| `account.js` | Accounts: sign up, sign in, password change, results and admin delete. |
+| `iq-scale.js` | IQ-style score on the standard scale (mean 100, standard deviation 15). |
+| `account.js` | Accounts: sign up, sign in, password change, results, admin list and admin delete. |
+| `sql/iq-score-admin-list.sql` | One-time database change: `results.iq_score` column, backfill and the two admin functions. |
 | `account.css` | Styling for the sign-in and account screens. |
 | `tools/iq-test.js` | A small Node script that checks the bank and the scoring. |
 

@@ -5,6 +5,7 @@
 const path = require('path');
 const core = require(path.join(__dirname, '..', 'iq-core.js'));
 const { IQ_BANK } = require(path.join(__dirname, '..', 'iq-bank.js'));
+const { iqScale } = require(path.join(__dirname, '..', 'iq-scale.js'));
 
 let fails = 0;
 function ok(cond, label) {
@@ -148,6 +149,17 @@ eq(core.iqBand(14, 25).key, 'solid', 'band 14/25');
 eq(core.iqBand(9, 25).key, 'growing', 'band 9/25');
 eq(core.iqBand(8, 25).key, 'explorer', 'band 8/25');
 eq(core.iqBand(0, 25).key, 'explorer', 'band 0/25');
+
+/* ---------- IQ-style score (mean 100, sd 15) ---------- */
+eq(iqScale(15, 25), 100, 'IQ scale: 15/25 = 100');
+eq(iqScale(20, 25), 115, 'IQ scale: 20/25 = 115');
+eq(iqScale(10, 25), 85, 'IQ scale: 10/25 = 85');
+eq(iqScale(25, 25), 130, 'IQ scale: 25/25 = 130');
+eq(iqScale(0, 25), 55, 'IQ scale: 0/25 = 55');
+eq(iqScale(18, 25), 109, 'IQ scale: 18/25 = 109');
+eq(iqScale(17, 25), 106, 'IQ scale: 17/25 = 106');
+eq(iqScale(30, 25), 130, 'IQ scale: score above total is capped');
+eq(iqScale(-3, 25), 55, 'IQ scale: score below zero is capped');
 
 /* ---------- time text ---------- */
 eq(core.iqClockText(1500), '25:00', 'clock text 25:00');

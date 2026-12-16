@@ -9,9 +9,12 @@
    Tables (already in the project):
      profiles: id (auth user id), username, display_name,
                created_at, is_admin
-     results:  id, user_id, score, total, taken_at, seconds, band
+     results:  id, user_id, score, total, iq_score, taken_at,
+               seconds, band, topics
    A trigger makes the profile row at sign-up, from the user
    metadata keys username and display_name.
+   Admin list and admin kid results come from two functions that
+   check profiles.is_admin (see sql/iq-score-admin-list.sql).
    ========================================================= */
 const ACCOUNT = (function () {
   'use strict';
@@ -279,7 +282,7 @@ const ACCOUNT = (function () {
   async function listResults() {
     const u = user();
     if (!u) return { ok: false, rows: [], error: 'Not signed in.' };
-    const path = '/rest/v1/results?select=id,score,total,taken_at,seconds,band,topics&user_id=eq.' +
+    const path = '/rest/v1/results?select=id,score,total,iq_score,taken_at,seconds,band,topics&user_id=eq.' +
       encodeURIComponent(u.id) + '&order=taken_at.desc&limit=30';
     const res = await api(path);
     if (!res.ok) {
@@ -365,6 +368,46 @@ const ACCOUNT = (function () {
     return { ok: true, kid: (Array.isArray(res.body) && res.body[0]) || null };
   }
 
+  async function listKids() {
+    const res = await api('/rest/v1/rpc/admin_list_kids', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+    if (!res.ok) {
+      const msg = String((res.body && (res.body.message || res.body.hint)) || '').toLowerCase();
+      if (msg.indexOf('not allowed') >= 0 || msg.indexOf('permission') >= 0) {
+        return { ok: false, kids: [], error: 'Only a grown-up admin can see all kids.' };
+      }
+      if (msg.indexOf('could not find the function') >= 0) {
+        return { ok: false, kids: [], error: 'The kid list is not ready. The SQL file must be run in Supabase first.' };
+      }
+      return {
+        ok: false, kids: [], offline: !!res.offline,
+        error: res.offline ? 'No internet. Try again when you are online.' : 'Could not load the kid list. Try again.'
+      };
+    }
+    return { ok: true, kids: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  async function kidResults(id) {
+    if (!id) return { ok: false, rows: [], error: 'No kid to show.' };
+    const res = await api('/rest/v1/rpc/admin_kid_results', {
+      method: 'POST',
+      body: JSON.stringify({ kid: id })
+    });
+    if (!res.ok) {
+      const msg = String((res.body && (res.body.message || res.body.hint)) || '').toLowerCase();
+      if (msg.indexOf('not allowed') >= 0 || msg.indexOf('permission') >= 0) {
+        return { ok: false, rows: [], error: 'Only a grown-up admin can see all kids.' };
+      }
+      return {
+        ok: false, rows: [], offline: !!res.offline,
+        error: res.offline ? 'No internet. Try again when you are online.' : 'Could not load the results. Try again.'
+      };
+    }
+    return { ok: true, rows: Array.isArray(res.body) ? res.body : [] };
+  }
+
   async function deleteKid(id) {
     if (!id) return { ok: false, error: 'No kid to delete.' };
     await ensureFresh();
@@ -408,6 +451,8 @@ const ACCOUNT = (function () {
     importedFor: importedFor,
     markImported: markImported,
     findKid: findKid,
-    deleteKid: deleteKid
+    deleteKid: deleteKid,
+    listKids: listKids,
+    kidResults: kidResults
   };
 })();

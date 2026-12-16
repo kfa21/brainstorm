@@ -123,7 +123,7 @@
       <div class="resultcard">
         <div class="resemoji" id="finishEmoji">🏆</div>
         <h2>Your Brain Storm score</h2>
-        <div class="bigscore" id="finishScore">0 / 25</div>
+        <div class="bigscore" id="finishScore">IQ 100 <small>(15/25)</small></div>
         <div class="bandname" id="finishBand">Brain Explorer</div>
         <p class="resmsg" id="finishMsg"></p>
         <p class="resmsg small" id="finishTime"></p>
@@ -135,7 +135,7 @@
           <button class="bigbtn primary" id="againBtn">Try again 🔁</button>
           <button class="bigbtn" id="historyFromFinish">My results 📊</button>
         </div>
-        <p class="tinyfoot">This is your Brain Storm score from this test. It is not a clinical IQ score.</p>
+        <p class="tinyfoot">This IQ score is an estimate for fun and practice. It is not a clinical IQ test.</p>
       </div>
       <p class="tinyfoot"><a class="textlink" href="index.html">Back to the 13 games</a></p>
     </section>
@@ -148,7 +148,7 @@
         <select class="namesel" id="nameFilter" aria-label="Choose a name" hidden></select>
 
         <div class="resgrid">
-          <div class="resbox"><span id="historyBest">–</span><small>best score</small></div>
+          <div class="resbox"><span id="historyBest">–</span><small>best IQ</small></div>
           <div class="resbox"><span id="historyCount">0</span><small>tests done</small></div>
           <div class="resbox"><span id="historyLast">–</span><small>last test</small></div>
         </div>
@@ -164,6 +164,7 @@
         <div class="resbtns">
           <button class="bigbtn" id="historyBack">← Back</button>
         </div>
+        <p class="tinyfoot">This IQ score is an estimate for fun and practice. It is not a clinical IQ test.</p>
         <p class="tinyfoot" id="historyFoot"></p>
       </div>
     </section>
@@ -196,6 +197,16 @@
 
         <div class="accblock" id="adminBlock" hidden>
           <h3>Grown-up tools</h3>
+          <p class="hintline">All kids with an account. Tap a kid to see their results.</p>
+          <div class="kidlist" id="kidList"></div>
+          <div class="kidresults" id="kidResults" hidden>
+            <button class="textlink" id="kidBack" type="button">← All kids</button>
+            <p class="kidtitle" id="kidResultsName"></p>
+            <div class="histlist" id="kidResultsBody"></div>
+          </div>
+          <p class="hintline" id="kidHint"></p>
+          <p class="tinyfoot">This IQ score is an estimate for fun and practice. It is not a clinical IQ test.</p>
+          <hr class="accsep" />
           <p class="hintline">Delete a kid account and all of its results.</p>
           <label class="label" for="delUsername">Kid username</label>
           <input id="delUsername" class="nameinput" type="text" autocomplete="off" autocapitalize="none"
@@ -218,6 +229,7 @@
 
 <script src="iq-core.js"></script>
 <script src="iq-bank.js"></script>
+<script src="iq-scale.js"></script>
 <script src="account.js"></script>
 <script src="iq.js"></script>
 </body>

@@ -64,6 +64,7 @@ a.brand{ text-decoration:none; display:inline-block; }
 
 /* ---------- finish screen ---------- */
 .bigscore{ font-size:clamp(2.2rem,8vw,3.2rem); font-weight:700; color:var(--brand); letter-spacing:-1px; margin-top:4px; }
+.bigscore small{ font-size:.42em; font-weight:600; color:var(--muted); letter-spacing:0; }
 .bandname{
   display:inline-block; margin-top:4px; padding:7px 16px; border-radius:999px;
   background:linear-gradient(120deg,#7c3aed,#ec4899); color:#fff; font-weight:700; font-size:1rem;
