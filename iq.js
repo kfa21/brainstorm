@@ -563,6 +563,8 @@
     $('#accWho').textContent = 'Username: ' + u.username + ' · Name: ' + (u.display_name || '—');
     $('#accSince').textContent = u.created_at ? 'Joined ' + dateText(u.created_at) : '';
     $('#adminBlock').hidden = !u.is_admin;
+    $('#newName').value = u.display_name || '';
+    $('#nameHint').textContent = '';
     $('#passHint').textContent = '';
     $('#delHint').textContent = '';
     $('#delConfirm').hidden = true;
@@ -574,6 +576,25 @@
   }
 
   /* ---------------- account actions ---------------- */
+  async function saveName() {
+    const hint = $('#nameHint');
+    const value = $('#newName').value.trim();
+    if (!value) { hint.textContent = 'Please type your name.'; return; }
+    const btn = $('#nameBtn');
+    btn.disabled = true;
+    hint.textContent = 'Saving…';
+    const out = await ACCOUNT.changeName(value);
+    btn.disabled = false;
+    if (!out.ok) { hint.textContent = out.error; return; }
+    hint.textContent = 'Your name is new.';
+    $('#newName').value = out.name;
+    const u = ACCOUNT.user();
+    if (u) {
+      $('#accWho').textContent = 'Username: ' + u.username + ' · Name: ' + (u.display_name || '—');
+      $('#helloName').textContent = 'Hi ' + (u.display_name || u.username) + ' 👋';
+    }
+  }
+
   async function savePassword() {
     const a = $('#newPass').value;
     const b = $('#newPass2').value;
@@ -688,6 +709,7 @@
     $('#nameFilter').addEventListener('change', function () { renderGuestName(this.value); });
 
     /* account actions */
+    $('#nameBtn').addEventListener('click', saveName);
     $('#passBtn').addEventListener('click', savePassword);
     $('#delFind').addEventListener('click', findKidToDelete);
     $('#delConfirm').addEventListener('click', deleteKidNow);

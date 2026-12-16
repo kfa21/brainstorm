@@ -227,6 +227,33 @@ const ACCOUNT = (function () {
     return { ok: true };
   }
 
+  async function changeName(displayName) {
+    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
+    const name = String(displayName || '').trim().replace(/\s+/g, ' ');
+    if (!name) return { ok: false, error: 'Please type your name.' };
+    if (name.length > 20) return { ok: false, error: 'Use 20 marks or less for the name.' };
+    await ensureFresh();
+    const u = user();
+    const res = await api('/rest/v1/profiles?id=eq.' + encodeURIComponent(u.id), {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ display_name: name })
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.offline ? 'No internet. Try again when you are online.' : 'The name did not change. Try again.' };
+    }
+    /* keep the sign-up metadata in step with the profile */
+    try {
+      await fetch(SB_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: baseHeaders(),
+        body: JSON.stringify({ data: { display_name: name } })
+      });
+    } catch (e) { /* the profile row is the one the page reads */ }
+    store(Object.assign({}, session, { user: Object.assign({}, u, { display_name: name }) }));
+    return { ok: true, name: name };
+  }
+
   /* ---------------- profile ---------------- */
   async function loadProfile() {
     const u = user();
@@ -374,6 +401,7 @@ const ACCOUNT = (function () {
     ensureFresh: ensureFresh,
     loadProfile: loadProfile,
     changePassword: changePassword,
+    changeName: changeName,
     listResults: listResults,
     insertResult: insertResult,
     flush: flush,

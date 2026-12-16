@@ -85,9 +85,11 @@ Data kept per test in `results`:
 
 Other account rules:
 
-- No password reset by email. A kid changes the password while signed in. If a
-  password is lost, a grown-up deletes the account with the admin tools on the
-  Account screen, and the kid signs up again with the same username.
+- On the Account screen a kid can change their name and their password while
+  signed in. The username stays the same.
+- No password reset by email. If a password is lost, a grown-up deletes the
+  account with the admin tools on the Account screen, and the kid signs up
+  again with the same username.
 - Only an account with `profiles.is_admin` true can delete a kid. The page calls
   `admin_delete_kid`, which deletes the auth user, and with it the profile and
   the results.
