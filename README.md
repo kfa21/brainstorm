@@ -56,6 +56,37 @@ Open `iq.html`, or tap the purple IQ Test banner on the home page.
   and practice. It is not a clinical IQ test.
 - Finished tests stay in the browser. "My results" shows your best score and a
   short history.
+- A finished test while signed in also adds points to the kid's overall score
+  (15 points plus up to 5 for a better IQ score).
+
+## Kids home page
+
+The home page `index.html` has a kids panel at the top. A signed-in kid sees
+their name, their overall score, their points today, their check-in streak and
+a big "Check in today" button. A guest sees the panel and an invite to sign in
+to keep points. The 13 game cards and the IQ Test banner still work as before.
+
+- **Overall score** is one number that grows from all play. Every finished game
+  adds 5 points plus 0 to 3 for the score (5 to 8). Every finished IQ test adds
+  15 points plus 0 to 5 for the IQ score (15 to 20). Every daily check-in adds
+  5 points. **Points today** shows the points earned since midnight on the
+  device's date.
+- **Daily check-in** gives 5 points once per calendar day, using the device
+  date. The streak counts days in a row. If a day is missed, the next check-in
+  starts a streak of 1. No points are lost.
+- **Reminder**: "Remind me to play" asks the browser for notification
+  permission and saves the choice and time (default 5 pm) on the device only.
+  At that time, if the page is open and the kid has not checked in today, the
+  browser shows a notification with the streak. It works for guests too. The
+  reminder only fires while the site is open in the browser, and works best
+  when the site is added to the home screen. No account data goes to any
+  outside service.
+- Points are stored in the Supabase table `point_events` (kid id, kind, points,
+  day, created_at). A kid reads and adds only their own rows; an admin reads
+  all. A database trigger sets the points for each kind and caps game and IQ
+  rows per day (20 games and 10 IQ tests). A kid who edits the page can still
+  call the API directly and add rows up to those caps, so the score is a fun
+  score, not a locked one.
 
 ## Accounts
 
@@ -87,6 +118,16 @@ Data kept per test in `results`:
 | `band` | Words for the result, for example "Sharp Thinker". |
 | `topics` | Right answers for each topic: `{ numbers, logic, shapes, words, memory }`. |
 
+Points are kept per event in `point_events`:
+
+| Field | Meaning |
+| --- | --- |
+| `user_id` | The kid's profile id. |
+| `kind` | `game`, `iq` or `checkin`. |
+| `points` | Points for the event. The trigger sets 5 for a check-in, 5 to 8 for a game and 15 to 20 for an IQ test. |
+| `day` | The device date of the event, as a date. |
+| `created_at` | When the row was made. |
+
 Other account rules:
 
 - On the Account screen a kid can change their name and their password while
@@ -98,10 +139,11 @@ Other account rules:
   `admin_delete_kid`, which deletes the auth user, and with it the profile and
   the results.
 - An admin also sees a list of all kids on the Account screen: username, display
-  name, tests taken, best IQ score and last test date. Tapping a kid shows that
-  kid's results. The list comes from `admin_list_kids` and `admin_kid_results`,
-  two functions that check `profiles.is_admin`. The row rules (RLS) do not
-  change: a normal kid still reads only their own rows.
+  name, tests taken, best IQ score, last test date, overall score, points today
+  and today's check-in (Yes or No). Tapping a kid shows that kid's results. The
+  list comes from `admin_list_kids` and `admin_kid_results`, two functions that
+  check `profiles.is_admin`. The row rules (RLS) do not change: a normal kid
+  still reads only their own rows.
 - The browser keeps the username and a session token, so a kid stays signed in
   and types only the password next time. A password is never kept in the browser.
 - A result made with no internet is kept on the device and sent to the account
@@ -123,8 +165,12 @@ Other account rules:
 | `iq-bank.js` | The question bank and the inline SVG pictures. |
 | `iq.js` | IQ test page: name, timer, answers, results, history and account screens. |
 | `iq-scale.js` | IQ-style score on the standard scale (mean 100, standard deviation 15). |
+| `points.js` | Point rules for games, IQ tests and check-ins, and the streak helper. |
+| `kids.js` | Kids panel on the home page: overall score, check-in and reminder. |
+| `kids.css` | Styling for the kids panel. |
 | `account.js` | Accounts: sign up, sign in, password change, results, admin list and admin delete. |
 | `sql/iq-score-admin-list.sql` | One-time database change: `results.iq_score` column, backfill and the two admin functions. |
+| `sql/points-checkin.sql` | One-time database change: `point_events` table, guard trigger, `my_points` and the admin list columns. |
 | `account.css` | Styling for the sign-in and account screens. |
 | `tools/iq-test.js` | A small Node script that checks the bank and the scoring. |
 
