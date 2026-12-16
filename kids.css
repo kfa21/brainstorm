@@ -1,0 +1,38 @@
+/* =========================================================
+   Brain Storm kids home panel — points, check-in and reminder
+   Same colours and rounded shapes as styles.css
+   ========================================================= */
+
+.kidspanel{
+  background:var(--card); border-radius:26px; box-shadow:var(--shadow);
+  padding:20px 20px 18px; margin:0 auto 20px; max-width:720px; text-align:left;
+}
+.kidshead{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.kidshello{ font-size:1.35rem; font-weight:700; letter-spacing:-.3px; color:var(--ink); }
+.kidssub{ font-size:.9rem; color:var(--muted); font-weight:500; margin-top:4px; }
+.kidslink{ color:var(--brand); font-weight:700; text-decoration:none; white-space:nowrap; font-size:.92rem; }
+.kidslink:hover{ text-decoration:underline; }
+
+.kidsstats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0 14px; }
+.kidsbox{ background:#faf7ff; border-radius:18px; padding:12px 6px; text-align:center; }
+.kidsbox span{ display:block; font-size:1.5rem; font-weight:700; color:var(--brand); font-variant-numeric:tabular-nums; }
+.kidsbox small{ font-size:.7rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+
+.kidscheck{ width:100%; margin-top:2px; }
+.kidshint{ font-size:.86rem; color:var(--muted); font-weight:500; min-height:1.4em; margin:8px 0 0; }
+
+.kidsremind{ margin-top:16px; padding-top:14px; border-top:2px dashed #ddd0ff; }
+.kidsswitch{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:.95rem; color:#4b3a78; cursor:pointer; }
+.kidsswitch input{ width:22px; height:22px; accent-color:#7c3aed; cursor:pointer; }
+.kidslabel{ display:block; font-weight:700; font-size:.85rem; margin:10px 0 6px; color:#4b3a78; }
+.kidstime{
+  font-family:inherit; font-size:1rem; font-weight:600; color:var(--ink);
+  padding:9px 12px; border-radius:14px; border:3px solid var(--line); background:#fbf8ff;
+}
+.kidsnote{ text-align:left; margin-top:8px; }
+
+@media (max-width:520px){
+  .kidspanel{ padding:16px 14px 14px; border-radius:22px; }
+  .kidsbox span{ font-size:1.25rem; }
+  .kidsbox small{ font-size:.62rem; letter-spacing:.3px; }
+}

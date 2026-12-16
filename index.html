@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
 <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="kids.css" />
 </head>
 <body>
 <div class="app">
@@ -25,6 +26,36 @@
   <main>
     <!-- ================= HOME ================= -->
     <section id="home">
+      <div class="kidspanel" id="kidsPanel">
+        <div class="kidshead">
+          <div>
+            <div class="kidshello" id="kidsHello">Hi! 👋</div>
+            <div class="kidssub" id="kidsSub">Sign in to keep your points and check in every day.</div>
+          </div>
+          <a class="kidslink" id="kidsSignIn" href="iq.html">Sign in →</a>
+        </div>
+
+        <div class="kidsstats" id="kidsStats" hidden>
+          <div class="kidsbox"><span id="kidsOverall">0</span><small>overall score</small></div>
+          <div class="kidsbox"><span id="kidsPoints">0</span><small>points today</small></div>
+          <div class="kidsbox"><span id="kidsStreak">0</span><small>day streak</small></div>
+        </div>
+
+        <button class="bigbtn primary kidscheck" id="kidsCheckin" type="button" hidden>Check in today ✅</button>
+        <p class="kidshint" id="kidsHint"></p>
+
+        <div class="kidsremind">
+          <label class="kidsswitch">
+            <input type="checkbox" id="remindOn" />
+            <span>Remind me to play</span>
+          </label>
+          <label class="kidslabel" for="remindTime">Reminder time</label>
+          <input class="kidstime" type="time" id="remindTime" value="17:00" />
+          <p class="kidshint" id="remindHint"></p>
+          <p class="tinyfoot kidsnote">The reminder only works while this site is open in the browser. It works best when the site is added to the home screen.</p>
+        </div>
+      </div>
+
       <div class="hero">
         <h1>Play. Think. Level&nbsp;up. 🚀</h1>
         <p>13 quick brain games made for 9-year-old geniuses. Every correct answer earns XP and stars — how far up the brain ranks can you climb?</p>
@@ -84,5 +115,9 @@
 
 <script src="app.js"></script>
 <script src="games.js"></script>
+<script src="iq-scale.js"></script>
+<script src="points.js"></script>
+<script src="account.js"></script>
+<script src="kids.js"></script>
 </body>
 </html>
