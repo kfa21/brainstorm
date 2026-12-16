@@ -64,9 +64,11 @@ end;
 $$;
 
 -- 3. Admin results for one kid.
+-- Drop first: create or replace cannot change the return type (id is bigint, not uuid).
+drop function if exists public.admin_kid_results(uuid);
 create or replace function public.admin_kid_results(kid uuid)
 returns table (
-  id uuid,
+  id bigint,
   score integer,
   total integer,
   iq_score integer,
