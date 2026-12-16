@@ -6,6 +6,7 @@ const path = require('path');
 const core = require(path.join(__dirname, '..', 'iq-core.js'));
 const { IQ_BANK } = require(path.join(__dirname, '..', 'iq-bank.js'));
 const { iqScale } = require(path.join(__dirname, '..', 'iq-scale.js'));
+const POINTS = require(path.join(__dirname, '..', 'points.js'));
 
 let fails = 0;
 function ok(cond, label) {
@@ -160,6 +161,24 @@ eq(iqScale(18, 25), 109, 'IQ scale: 18/25 = 109');
 eq(iqScale(17, 25), 106, 'IQ scale: 17/25 = 106');
 eq(iqScale(30, 25), 130, 'IQ scale: score above total is capped');
 eq(iqScale(-3, 25), 55, 'IQ scale: score below zero is capped');
+
+/* ---------- points for games, IQ tests and check-ins ---------- */
+eq(POINTS.forGame(0, 8), 5, 'points: game 0/8 = 5');
+eq(POINTS.forGame(3, 8), 6, 'points: game 3/8 = 6');
+eq(POINTS.forGame(5, 8), 7, 'points: game 5/8 = 7');
+eq(POINTS.forGame(7, 8), 7, 'points: game 7/8 = 7');
+eq(POINTS.forGame(8, 8), 8, 'points: game 8/8 = 8');
+eq(POINTS.forIq(15, 25), 16, 'points: IQ 15/25 = 16');
+eq(POINTS.forIq(20, 25), 18, 'points: IQ 20/25 = 18');
+eq(POINTS.forIq(25, 25), 20, 'points: IQ 25/25 = 20');
+eq(POINTS.forIq(5, 25), 15, 'points: IQ 5/25 = 15');
+eq(POINTS.forCheckin(), 5, 'points: check-in = 5');
+eq(POINTS.todayStr(new Date(2026, 11, 5)), '2026-12-05', 'points: today string');
+eq(POINTS.streakFrom(['2026-12-14', '2026-12-15', '2026-12-16'], '2026-12-16'), 3, 'streak: 3 days with today');
+eq(POINTS.streakFrom(['2026-12-14', '2026-12-15'], '2026-12-16'), 2, 'streak: today not done yet keeps the run');
+eq(POINTS.streakFrom(['2026-12-14'], '2026-12-16'), 0, 'streak: one missed day resets to 0');
+eq(POINTS.streakFrom(['2026-11-30', '2026-12-01'], '2026-12-01'), 2, 'streak: across a month end');
+eq(POINTS.streakFrom([], '2026-12-16'), 0, 'streak: no check-ins = 0');
 
 /* ---------- time text ---------- */
 eq(core.iqClockText(1500), '25:00', 'clock text 25:00');

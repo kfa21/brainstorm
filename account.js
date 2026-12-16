@@ -15,6 +15,7 @@
    metadata keys username and display_name.
    Admin list and admin kid results come from two functions that
    check profiles.is_admin (see sql/iq-score-admin-list.sql).
+   Points live in point_events and my_points (see sql/points-checkin.sql).
    ========================================================= */
 const ACCOUNT = (function () {
   'use strict';
@@ -368,10 +369,12 @@ const ACCOUNT = (function () {
     return { ok: true, kid: (Array.isArray(res.body) && res.body[0]) || null };
   }
 
-  async function listKids() {
+  async function listKids(day) {
+    const body = {};
+    if (day) body.p_day = day;
     const res = await api('/rest/v1/rpc/admin_list_kids', {
       method: 'POST',
-      body: JSON.stringify({})
+      body: JSON.stringify(body)
     });
     if (!res.ok) {
       const msg = String((res.body && (res.body.message || res.body.hint)) || '').toLowerCase();
@@ -406,6 +409,56 @@ const ACCOUNT = (function () {
       };
     }
     return { ok: true, rows: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  /* ---------------- points and daily check-in ---------------- */
+  async function myPoints(day) {
+    if (!isSignedIn()) return { ok: false, error: 'Not signed in.' };
+    const res = await api('/rest/v1/rpc/my_points', {
+      method: 'POST',
+      body: JSON.stringify({ p_day: day })
+    });
+    if (!res.ok) {
+      return {
+        ok: false, offline: !!res.offline,
+        error: res.offline ? 'No internet. Try again when you are online.' : 'Could not load your points.'
+      };
+    }
+    const row = (Array.isArray(res.body) && res.body[0]) || {};
+    return {
+      ok: true,
+      overall: Number(row.overall_score) || 0,
+      today: Number(row.points_today) || 0,
+      checkinPoints: Number(row.checkin_points) || 0,
+      streak: Number(row.streak) || 0,
+      checkedInToday: !!row.checked_in_today
+    };
+  }
+
+  async function addPoints(kind, points, day) {
+    const u = user();
+    if (!u) return { ok: false, error: 'Please sign in first.' };
+    await ensureFresh();
+    const res = await api('/rest/v1/point_events', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify([{ user_id: u.id, kind: kind, points: points, day: day }])
+    });
+    if (res.ok) return { ok: true };
+    const msg = String((res.body && (res.body.message || res.body.details || res.body.hint)) || '').toLowerCase();
+    if (res.status === 409 || msg.indexOf('duplicate') >= 0 || msg.indexOf('unique') >= 0) {
+      return { ok: true, already: true };
+    }
+    if (msg.indexOf('daily limit') >= 0) {
+      return { ok: false, limit: true, error: 'You reached the limit for today. Come back tomorrow.' };
+    }
+    if (msg.indexOf('day out of range') >= 0) {
+      return { ok: false, error: 'The date on this device looks wrong. Check the date and try again.' };
+    }
+    return {
+      ok: false, offline: !!res.offline,
+      error: res.offline ? 'No internet. Try again when you are online.' : 'Could not save your points. Try again.'
+    };
   }
 
   async function deleteKid(id) {
@@ -453,6 +506,8 @@ const ACCOUNT = (function () {
     findKid: findKid,
     deleteKid: deleteKid,
     listKids: listKids,
-    kidResults: kidResults
+    kidResults: kidResults,
+    myPoints: myPoints,
+    addPoints: addPoints
   };
 })();

@@ -338,10 +338,20 @@
     }
     note.dataset.state = '';
     note.textContent = 'Saving to your account…';
+    const pointsNote = $('#finishPoints');
+    if (pointsNote) pointsNote.textContent = '';
     ACCOUNT.insertResult(toRow(rec, u.id)).then(function (out) {
       if (out.ok) {
         note.dataset.state = 'good';
         note.textContent = 'Saved to your account. It will show on any device.';
+        const pts = POINTS.forIq(res.score, res.total);
+        ACCOUNT.addPoints('iq', pts, POINTS.todayStr(new Date())).then(function (p) {
+          if (pointsNote) {
+            pointsNote.textContent = p.ok
+              ? 'You earned ' + pts + ' points for your overall score.'
+              : '';
+          }
+        });
       } else {
         note.dataset.state = '';
         note.textContent = 'Saved on this device. It will go to your account when the internet is back.';
@@ -597,7 +607,7 @@
     box.hidden = false;
     box.innerHTML = '<p class="empty">Loading kids…</p>';
     hint.textContent = '';
-    const out = await ACCOUNT.listKids();
+    const out = await ACCOUNT.listKids(POINTS.todayStr(new Date()));
     if (!out.ok) {
       box.innerHTML = '';
       hint.textContent = out.error;
@@ -622,6 +632,9 @@
         '<span class="kidmain"><b>' + esc(k.display_name || k.username) + '</b>' +
         '<small>@' + esc(k.username) + ' · ' + tests + ' test' + (tests === 1 ? '' : 's') + '</small></span>' +
         score +
+        '<span class="kidlast">Overall ' + (Number(k.overall_score) || 0) +
+        ' · Points today ' + (Number(k.points_today) || 0) +
+        ' · Checked in today: ' + (k.checked_in_today ? 'Yes' : 'No') + '</span>' +
         '<span class="kidlast">' + (k.last_taken ? 'Last test: ' + dateText(k.last_taken) : 'No test yet') + '</span>';
       b.addEventListener('click', function () { openKid(k); });
       box.appendChild(b);
