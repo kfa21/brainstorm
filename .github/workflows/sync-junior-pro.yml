@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -r .sync
-          git add README.md index.html styles.css iq.html iq.css iq.js
+          rm -rf .sync
+          git add -A
           git commit -m "Brand IQ tests as Brain Storm Junior and Brain Storm Pro"
           git push
