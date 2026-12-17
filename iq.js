@@ -36,6 +36,7 @@
   let guestMode = false;      // only this page view
   let authTab = 'in';         // 'in' or 'up'
   let adminTarget = null;
+  let adultMode = false;      // false = kids test, true = adult test (18+)
 
   /* ---------------- helpers ---------------- */
   function show(id) {
@@ -62,6 +63,54 @@
     const r = s % 60;
     if (m === 0) return r + 's';
     return m + 'm ' + (r < 10 ? '0' : '') + r + 's';
+  }
+
+  /* ---------------- test mode: kids or adults 18+ ---------------- */
+  function bandFor(score, total, adult) {
+    if (adult && typeof iqAdultBand === 'function') return iqAdultBand(score, total);
+    return iqBand(score, total);
+  }
+  const ADULT_EMOJI = {
+    'Exceptional Thinker': '🏆', 'Strong Reasoner': '💡', 'Solid Reasoner': '🧩',
+    'Developing Thinker': '🌱', 'Getting Started': '🧭'
+  };
+  function bandEmoji(name, score, total) {
+    if (name && ADULT_EMOJI[name]) return ADULT_EMOJI[name];
+    return iqBand(score, total).emoji;
+  }
+  function setMode(adult, updateUrl) {
+    adultMode = !!adult && typeof IQ_ADULT_BANK !== 'undefined';
+    const kidBtn = $('#modeKid');
+    const adultBtn = $('#modeAdult');
+    if (kidBtn) {
+      kidBtn.classList.toggle('is-on', !adultMode);
+      kidBtn.setAttribute('aria-selected', adultMode ? 'false' : 'true');
+    }
+    if (adultBtn) {
+      adultBtn.classList.toggle('is-on', adultMode);
+      adultBtn.setAttribute('aria-selected', adultMode ? 'true' : 'false');
+    }
+    const age = $('#modeAge');
+    if (age) age.hidden = !adultMode;
+    if (adultMode) {
+      document.title = 'Brain Storm Adult IQ Test (18+) 🧠 — 25 questions';
+      $('#heroTitle').textContent = 'Brain Storm Adult IQ Test (18+) 🧠';
+      $('#heroText').textContent = '25 harder questions. 5 topics. 25 minutes. For adults aged 18 and over. Sign in and your score follows you to any device.';
+      $('#finishHeading').textContent = 'Your Brain Storm Adult score';
+    } else {
+      document.title = 'Brain Storm IQ Test 🧠 — 25 questions';
+      $('#heroTitle').textContent = 'Brain Storm IQ Test 🧠';
+      $('#heroText').textContent = '25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.';
+      $('#finishHeading').textContent = 'Your Brain Storm score';
+    }
+    if (updateUrl) {
+      try {
+        const url = new URL(window.location.href);
+        if (adultMode) url.searchParams.set('mode', 'adult');
+        else url.searchParams.delete('mode');
+        window.history.replaceState(null, '', url.toString());
+      } catch (e) { /* old browser or file url */ }
+    }
   }
 
   /* ---------------- which start card ---------------- */
@@ -183,7 +232,8 @@
     store.name = name;
     persist();
 
-    dealt = iqDeal(IQ_BANK);
+    const bank = (adultMode && typeof IQ_ADULT_BANK !== 'undefined') ? IQ_ADULT_BANK : IQ_BANK;
+    dealt = iqDeal(bank);
     answers = dealt.map(function () { return null; });
     idx = 0;
     finished = false;
@@ -279,7 +329,7 @@
 
   /* ---------------- finish ---------------- */
   function toRow(rec, userId) {
-    const band = iqBand(Number(rec.score) || 0, Number(rec.total) || 25);
+    const band = bandFor(Number(rec.score) || 0, Number(rec.total) || 25, rec.mode === 'adult');
     /* topics keeps the score of each topic, as { numbers: 4, logic: 3, ... } */
     const topics = {};
     (rec.byCat || []).forEach(function (c) { topics[c.id] = Number(c.got) || 0; });
@@ -308,13 +358,14 @@
       : Math.min(now - startedAt, IQ_MINUTES * 60000);
 
     const res = iqScore(dealt, answers);
-    const band = iqBand(res.score, res.total);
+    const band = bandFor(res.score, res.total, adultMode);
 
     const rec = {
       name: playerName,
       date: new Date(now).toISOString(),
       score: res.score,
       total: res.total,
+      mode: adultMode ? 'adult' : 'kid',
       ms: takenMs,
       byCat: res.byCat.map(function (c) { return { id: c.id, got: c.got, total: c.total }; })
     };
@@ -390,8 +441,10 @@
     $('#historyLast').textContent = last || '–';
   }
 
-  function historyRow(score, total, when, seconds, bandName, iqScore) {
-    const band = bandName ? { name: bandName, emoji: iqBand(score, total).emoji } : iqBand(Number(score) || 0, Number(total) || 25);
+  function historyRow(score, total, when, seconds, bandName, iqScore, adult) {
+    const band = bandName
+      ? { name: bandName, emoji: bandEmoji(bandName, score, total) }
+      : bandFor(Number(score) || 0, Number(total) || 25, adult);
     const iq = (iqScore === null || iqScore === undefined) ? iqScale(score, total) : Number(iqScore);
     const row = document.createElement('div');
     row.className = 'histrow';
@@ -451,8 +504,9 @@
     setStats('IQ ' + iqScale(best.score, best.total), rows.length, dateText(rows[0].date));
     body.innerHTML = '';
     rows.slice(0, 10).forEach(function (r) {
-      const band = iqBand(r.score, r.total);
-      body.appendChild(historyRow(r.score, r.total, dateText(r.date), iqTakenText(r.ms), band.name));
+      const isAdult = r.mode === 'adult';
+      const band = bandFor(r.score, r.total, isAdult);
+      body.appendChild(historyRow(r.score, r.total, dateText(r.date), iqTakenText(r.ms), band.name, null, isAdult));
     });
   }
 
@@ -815,6 +869,15 @@
     $('#importBtn').addEventListener('click', doImport);
 
     document.addEventListener('keydown', keys);
+
+    /* mode: kids test or adults 18+ test. ?mode=adult opens the adult test. */
+    try {
+      const query = new URLSearchParams(window.location.search);
+      adultMode = query.get('mode') === 'adult';
+    } catch (e) { adultMode = false; }
+    $('#modeKid').addEventListener('click', function () { setMode(false, true); });
+    $('#modeAdult').addEventListener('click', function () { setMode(true, true); });
+    setMode(adultMode, false);
 
     const total = IQ_BANK.length;
     const line = total + ' questions in the bank, 5 from each topic in every test.';

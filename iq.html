@@ -24,9 +24,14 @@
   <main>
     <!-- ================= START: SIGNED OUT ================= -->
     <section id="start">
+      <div class="modetabs" role="tablist" aria-label="Choose your IQ test">
+        <button class="modetab is-on" id="modeKid" type="button" role="tab" aria-selected="true">Kids IQ Test</button>
+        <button class="modetab" id="modeAdult" type="button" role="tab" aria-selected="false">Adults 18+ IQ Test</button>
+      </div>
       <div class="hero">
-        <h1>Brain Storm IQ Test 🧠</h1>
-        <p>25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.</p>
+        <h1 id="heroTitle">Brain Storm IQ Test 🧠</h1>
+        <p id="heroText">25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.</p>
+        <p class="modeage" id="modeAge" hidden>🔞 For adults aged 18 and over. These questions are harder than the kids test.</p>
       </div>
 
       <div class="startcard" id="authCard">
@@ -122,7 +127,7 @@
     <section id="finish" hidden>
       <div class="resultcard">
         <div class="resemoji" id="finishEmoji">🏆</div>
-        <h2>Your Brain Storm score</h2>
+        <h2 id="finishHeading">Your Brain Storm score</h2>
         <div class="bigscore" id="finishScore">IQ 100 <small>(15/25)</small></div>
         <div class="bandname" id="finishBand">Brain Explorer</div>
         <p class="resmsg" id="finishMsg"></p>
@@ -230,6 +235,7 @@
 
 <script src="iq-core.js"></script>
 <script src="iq-bank.js"></script>
+<script src="adult-bank.js"></script>
 <script src="iq-scale.js"></script>
 <script src="points.js"></script>
 <script src="account.js"></script>
