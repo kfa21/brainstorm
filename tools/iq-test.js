@@ -7,6 +7,7 @@ const core = require(path.join(__dirname, '..', 'iq-core.js'));
 const { IQ_BANK } = require(path.join(__dirname, '..', 'iq-bank.js'));
 const { iqScale } = require(path.join(__dirname, '..', 'iq-scale.js'));
 const POINTS = require(path.join(__dirname, '..', 'points.js'));
+const { IQ_ADULT_BANK, iqAdultBand } = require(path.join(__dirname, '..', 'adult-bank.js'));
 
 let fails = 0;
 function ok(cond, label) {
@@ -180,6 +181,51 @@ eq(POINTS.streakFrom(['2026-12-14'], '2026-12-16'), 0, 'streak: one missed day r
 eq(POINTS.streakFrom(['2026-11-30', '2026-12-01'], '2026-12-01'), 2, 'streak: across a month end');
 eq(POINTS.streakFrom([], '2026-12-16'), 0, 'streak: no check-ins = 0');
 
+/* ---------- adult IQ bank (18+) ---------- */
+ok(IQ_ADULT_BANK.length >= 60, 'adult bank has 60 or more questions (has ' + IQ_ADULT_BANK.length + ')');
+const adultByCat = {};
+IQ_ADULT_BANK.forEach(q => { adultByCat[q.cat] = (adultByCat[q.cat] || 0) + 1; });
+eq(Object.keys(adultByCat).length, 5, 'adult bank has 5 categories');
+core.IQ_CATS.forEach(c => {
+  ok((adultByCat[c.id] || 0) >= 10, 'adult ' + c.id + ' has 10 or more questions (has ' + (adultByCat[c.id] || 0) + ')');
+});
+const adultTexts = new Set();
+IQ_ADULT_BANK.forEach(q => {
+  const label = 'adult: ' + q.q.slice(0, 45);
+  ok(typeof q.q === 'string' && q.q.trim().length > 5, 'question text: ' + label);
+  ok(q.q.trim().slice(-1) === '?', 'question ends with ?: ' + label);
+  ok(core.IQ_CATS.some(c => c.id === q.cat), 'known category: ' + label);
+  eq(q.choices.length, 4, 'four choices: ' + label);
+  ok(q.answer >= 0 && q.answer < q.choices.length, 'answer index in range: ' + label);
+  const right = q.choices[q.answer];
+  let rightCount = 0;
+  q.choices.forEach(c => { if (c === right) rightCount++; });
+  eq(rightCount, 1, 'the correct choice appears once: ' + label);
+  ok(!adultTexts.has(q.q), 'adult question text is unique: ' + label);
+  adultTexts.add(q.q);
+  ok(!texts.has(q.q), 'adult question text is not in the kids bank: ' + label);
+});
+for (let seed = 1; seed <= 100; seed++) {
+  const adultDealt = core.iqDeal(IQ_ADULT_BANK, rngFrom(seed));
+  eq(adultDealt.length, 25, 'adult deal gives 25 questions');
+  const per = {};
+  const seen = new Set();
+  adultDealt.forEach(q => {
+    per[q.cat] = (per[q.cat] || 0) + 1;
+    ok(!seen.has(q.id), 'no repeated adult question in one test');
+    seen.add(q.id);
+  });
+  core.IQ_CATS.forEach(c => eq(per[c.id] || 0, 5, 'adult: five questions from ' + c.id));
+}
+const adultDealt = core.iqDeal(IQ_ADULT_BANK, rngFrom(11));
+eq(core.iqScore(adultDealt, answersAllRight(adultDealt)).score, 25, 'adult all right scores 25');
+eq(core.iqScore(adultDealt, blanks).score, 0, 'adult no answer scores 0');
+eq(iqAdultBand(25, 25).key, 'exceptional', 'adult band 25/25');
+eq(iqAdultBand(19, 25).key, 'strong', 'adult band 19/25');
+eq(iqAdultBand(15, 25).key, 'solid', 'adult band 15/25');
+eq(iqAdultBand(9, 25).key, 'developing', 'adult band 9/25');
+eq(iqAdultBand(0, 25).key, 'starting', 'adult band 0/25');
+
 /* ---------- time text ---------- */
 eq(core.iqClockText(1500), '25:00', 'clock text 25:00');
 eq(core.iqClockText(59), '0:59', 'clock text 0:59');
@@ -187,7 +233,7 @@ eq(core.iqClockText(0), '0:00', 'clock text 0:00');
 eq(core.iqTakenText(245000), '4m 05s', 'taken text');
 
 console.log('---');
-console.log('questions: ' + total + ', pictorial: ' + pictorial);
+console.log('questions: ' + total + ', pictorial: ' + pictorial + ', adult questions: ' + IQ_ADULT_BANK.length);
 console.log('per category: ' + core.IQ_CATS.map(c => c.id + '=' + (byCat[c.id] || 0)).join(', '));
 if (fails === 0) {
   console.log('ALL CHECKS PASSED');
