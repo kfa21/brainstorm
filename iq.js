@@ -92,16 +92,20 @@
     }
     const age = $('#modeAge');
     if (age) age.hidden = !adultMode;
+    document.body.classList.toggle('mode-pro', adultMode);
+    document.body.classList.toggle('mode-junior', !adultMode);
+    const card = $('#finishCard');
+    if (card) card.className = 'resultcard ' + (adultMode ? 'finish-pro' : 'finish-junior');
     if (adultMode) {
-      document.title = 'Brain Storm Adult IQ Test (18+) 🧠 — 25 questions';
-      $('#heroTitle').textContent = 'Brain Storm Adult IQ Test (18+) 🧠';
-      $('#heroText').textContent = '25 harder questions. 5 topics. 25 minutes. For adults aged 18 and over. Sign in and your score follows you to any device.';
-      $('#finishHeading').textContent = 'Your Brain Storm Adult score';
+      document.title = 'Brain Storm Pro 🧠 — Adult IQ Test (18+)';
+      $('#heroTitle').textContent = 'Brain Storm Pro 🧠';
+      $('#heroText').textContent = 'Adult IQ Test for 18 and over. 25 harder questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.';
+      $('#finishHeading').textContent = 'Your Brain Storm Pro score';
     } else {
-      document.title = 'Brain Storm IQ Test 🧠 — 25 questions';
-      $('#heroTitle').textContent = 'Brain Storm IQ Test 🧠';
-      $('#heroText').textContent = '25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.';
-      $('#finishHeading').textContent = 'Your Brain Storm score';
+      document.title = 'Brain Storm Junior 🧠 — Kids IQ Test (under 18)';
+      $('#heroTitle').textContent = 'Brain Storm Junior 🧠';
+      $('#heroText').textContent = 'Kids IQ Test for under 18. 25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.';
+      $('#finishHeading').textContent = 'Your Brain Storm Junior score';
     }
     if (updateUrl) {
       try {

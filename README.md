@@ -1,5 +1,9 @@
 # Brain Storm
 
+**Live site:** https://kfa21.github.io/brainstorm/ — kids games, the Kids IQ Test (Brain Storm Junior) and the Adult 18+ IQ Test (Brain Storm Pro).
+
+**Direct adult test link:** https://kfa21.github.io/brainstorm/iq.html?mode=adult
+
 Brain Storm is a set of 13 small brain games for kids, made by Farhan Kazi for
 his 9-year-old. It is a plain static web site: one HTML page, one style sheet
 and two scripts. There is no build step and no server.
@@ -8,8 +12,10 @@ Each game gives XP for correct answers. XP moves the player up the brain ranks,
 from Brain Rookie to IQ Legend. Best scores and XP are saved in the browser
 storage on the device.
 
-The site also has an IQ test page: `iq.html`. It is a timed test of 25 questions,
-5 from each of 5 topics, drawn from a bank of more than 100 questions. A kid can
+The site also has two IQ test sections on `iq.html`: Brain Storm Junior for kids
+under 18, and Brain Storm Pro for adults 18 and over. Each is a timed test of 25
+questions, 5 from each of 5 topics. The Kids test draws from a bank of more than
+100 questions, and the Adult test from a harder bank of 75 questions. A kid can
 make an account with a username, a password and a name, and then the results
 follow them to any device. A test can still be played without an account; those
 results stay on that one device.
@@ -39,9 +45,11 @@ You can also serve the folder with any static file server, for example
 12. **Speed Sort** (`🚦`) — Tap the numbers 1 to 9 in order, as fast as you can.
 13. **Pattern Blocks** (`🧱`) — Use rows and columns to count big groups fast.
 
-## The IQ test
+## Brain Storm Junior — Kids IQ Test (under 18)
 
-Open `iq.html`, or tap the purple IQ Test banner on the home page.
+Open `iq.html`, or tap the blue and yellow Brain Storm Junior banner on the home
+page. The Kids section uses blue (#2563EB) as its main colour and yellow
+(#FACC15) as its accent.
 
 - 25 questions, 5 from each of 5 topics: Numbers & maths, Logic & patterns,
   Shapes & space, Words & language, Memory & observation.
@@ -59,11 +67,13 @@ Open `iq.html`, or tap the purple IQ Test banner on the home page.
 - A finished test while signed in also adds points to the kid's overall score
   (15 points plus up to 5 for a better IQ score).
 
-## Adult IQ test (18+)
+## Brain Storm Pro — Adult IQ Test (18+)
 
 The same IQ page has a second section for adults aged 18 and over. Tap
-"Adults 18+ IQ Test" on the top of `iq.html`, or use the "Adult IQ Test (18+)"
-banner on the home page (`iq.html?mode=adult`).
+"Brain Storm Pro (18+)" on the top of `iq.html`, or use the purple and silver
+Brain Storm Pro banner on the home page (`iq.html?mode=adult`). The Adult
+section uses purple (#4C1D95) as its main colour and silver (#CBD5E1) as its
+accent.
 
 - The adult test has the same format: 25 questions, 5 from each of the 5 topics,
   25 minutes. The questions come from a separate, harder bank of 75 questions in

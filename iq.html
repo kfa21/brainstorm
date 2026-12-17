@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Brain Storm IQ Test 🧠 — 25 questions</title>
+<title>Brain Storm Junior 🧠 — Kids IQ Test (under 18)</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="iq.css" />
 <link rel="stylesheet" href="account.css" />
 </head>
-<body>
+<body class="mode-junior">
 <div class="app">
 
   <header class="topbar">
@@ -25,13 +25,13 @@
     <!-- ================= START: SIGNED OUT ================= -->
     <section id="start">
       <div class="modetabs" role="tablist" aria-label="Choose your IQ test">
-        <button class="modetab is-on" id="modeKid" type="button" role="tab" aria-selected="true">Kids IQ Test</button>
-        <button class="modetab" id="modeAdult" type="button" role="tab" aria-selected="false">Adults 18+ IQ Test</button>
+        <button class="modetab is-on" id="modeKid" type="button" role="tab" aria-selected="true">Brain Storm Junior (under 18)</button>
+        <button class="modetab" id="modeAdult" type="button" role="tab" aria-selected="false">Brain Storm Pro (18+)</button>
       </div>
       <div class="hero">
-        <h1 id="heroTitle">Brain Storm IQ Test 🧠</h1>
-        <p id="heroText">25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.</p>
-        <p class="modeage" id="modeAge" hidden>🔞 For adults aged 18 and over. These questions are harder than the kids test.</p>
+        <h1 id="heroTitle">Brain Storm Junior 🧠</h1>
+        <p id="heroText">Kids IQ Test for under 18. 25 questions. 5 topics. 25 minutes. Sign in and your score follows you to any device.</p>
+        <p class="modeage" id="modeAge" hidden>🔞 Brain Storm Pro is for adults aged 18 and over. These questions are harder than Brain Storm Junior.</p>
       </div>
 
       <div class="startcard" id="authCard">
@@ -125,9 +125,9 @@
 
     <!-- ================= FINISH ================= -->
     <section id="finish" hidden>
-      <div class="resultcard">
+      <div class="resultcard finish-junior" id="finishCard">
         <div class="resemoji" id="finishEmoji">🏆</div>
-        <h2 id="finishHeading">Your Brain Storm score</h2>
+        <h2 id="finishHeading">Your Brain Storm Junior score</h2>
         <div class="bigscore" id="finishScore">IQ 100 <small>(15/25)</small></div>
         <div class="bandname" id="finishBand">Brain Explorer</div>
         <p class="resmsg" id="finishMsg"></p>
