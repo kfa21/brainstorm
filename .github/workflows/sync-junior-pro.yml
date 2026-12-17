@@ -3,7 +3,7 @@ name: Sync Junior Pro branding
 on:
   push:
     paths:
-      - '.github/workflows/sync-junior-pro.yml'
+      - '.sync/**'
 
 permissions:
   contents: write
@@ -34,7 +34,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rm -r .sync
-          git rm .github/workflows/sync-junior-pro.yml
           git add README.md index.html styles.css iq.html iq.css iq.js
           git commit -m "Brand IQ tests as Brain Storm Junior and Brain Storm Pro"
           git push
