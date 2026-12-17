@@ -59,6 +59,21 @@ Open `iq.html`, or tap the purple IQ Test banner on the home page.
 - A finished test while signed in also adds points to the kid's overall score
   (15 points plus up to 5 for a better IQ score).
 
+## Adult IQ test (18+)
+
+The same IQ page has a second section for adults aged 18 and over. Tap
+"Adults 18+ IQ Test" on the top of `iq.html`, or use the "Adult IQ Test (18+)"
+banner on the home page (`iq.html?mode=adult`).
+
+- The adult test has the same format: 25 questions, 5 from each of the 5 topics,
+  25 minutes. The questions come from a separate, harder bank of 75 questions in
+  `adult-bank.js`.
+- It uses the same IQ-style score, results, account and points as the kids test.
+- Adult result bands use adult words: Exceptional Thinker, Strong Reasoner,
+  Solid Reasoner, Developing Thinker and Getting Started.
+- The age note says the test is for adults aged 18 and over. The score is an
+  estimate for fun and practice. It is not a clinical IQ test.
+
 ## Kids home page
 
 The home page `index.html` has a kids panel at the top. A signed-in kid sees
@@ -163,6 +178,7 @@ Other account rules:
 | `iq.css` | Styling for the IQ test page. |
 | `iq-core.js` | IQ test logic: dealing questions, scoring, result bands. |
 | `iq-bank.js` | The question bank and the inline SVG pictures. |
+| `adult-bank.js` | The adult (18+) question bank and adult result bands. |
 | `iq.js` | IQ test page: name, timer, answers, results, history and account screens. |
 | `iq-scale.js` | IQ-style score on the standard scale (mean 100, standard deviation 15). |
 | `points.js` | Point rules for games, IQ tests and check-ins, and the streak helper. |
