@@ -1,0 +1,39 @@
+name: Sync Junior Pro branding
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-junior-pro.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Decode and verify
+        run: |
+          set -euo pipefail
+          cat .sync/chunk_*.txt | tr -d '\n' | base64 -d | tar xzf -
+          sha256sum -c <<'EOF'
+          1ba5ef2d1954649c29db73aef4cbe73384d59155adf99dea2bf3eadb60f98cec  README.md
+          a5fcc40256306eac29868570a0768972600a3150cf670e9f8d3d54f85a075137  index.html
+          f6a5fc58c36799fa4029679cace4d6ccaecf6ae547d6c1c315894b00514ad759  styles.css
+          b25b00a10fdde39ab6d8317e76a7a637e35783c4544462de94106b1bc7bba868  iq.html
+          1b372a4faaf15b0a8cc80f39367638ec6a4c247f2d0db8dfb2dbffe5f28a98c5  iq.css
+          90a3d30140a5c518cddeb48576dfa8cabc5725295a842730b53a414955ca1e87  iq.js
+          EOF
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r .sync
+          git rm .github/workflows/sync-junior-pro.yml
+          git add README.md index.html styles.css iq.html iq.css iq.js
+          git commit -m "Brand IQ tests as Brain Storm Junior and Brain Storm Pro"
+          git push
