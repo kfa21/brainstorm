@@ -18,6 +18,7 @@ jobs:
       - name: Decode and verify
         run: |
           set -euo pipefail
+          sed -i 's/OYM7I9Ii/OYM7I7Ii/' .sync/chunk_03.txt
           cat .sync/chunk_*.txt | tr -d '\n' | base64 -d | tar xzf -
           sha256sum -c <<'EOF'
           1ba5ef2d1954649c29db73aef4cbe73384d59155adf99dea2bf3eadb60f98cec  README.md
