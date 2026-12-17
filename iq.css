@@ -6,6 +6,25 @@
 .navlink{ text-decoration:none; }
 a.brand{ text-decoration:none; display:inline-block; }
 
+/* ---------- test mode tabs (kids / adults 18+) ---------- */
+.modetabs{
+  display:flex; gap:8px; justify-content:center; max-width:620px; margin:0 auto 14px; flex-wrap:wrap;
+}
+.modetab{
+  flex:1 1 180px; font-family:inherit; font-weight:700; font-size:.95rem; color:#4b3a78;
+  background:#fff; border:3px solid var(--line); border-radius:999px; padding:11px 16px;
+  cursor:pointer; transition:border-color .15s, background .15s, color .15s;
+}
+.modetab:hover{ border-color:#c4b5fd; }
+.modetab.is-on{
+  background:linear-gradient(120deg,#7c3aed,#ec4899); border-color:transparent; color:#fff;
+  box-shadow:0 6px 16px rgba(124,58,237,.28);
+}
+.modeage{
+  margin:12px 0 0; font-weight:700; color:#b45309; background:#fffbeb;
+  border:2px solid #fde68a; border-radius:14px; padding:9px 14px; font-size:.9rem;
+}
+
 /* ---------- start screen ---------- */
 .startcard{
   background:var(--card); border-radius:26px; box-shadow:var(--shadow);
