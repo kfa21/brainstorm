@@ -1,0 +1,24 @@
+name: Sync piece A
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply payload
+        run: |
+          if [ ! -f .sync/c_29.txt ]; then echo "No payload"; exit 0; fi
+          cat .sync/c_*.txt > /tmp/change.patch.gz
+          gunzip -c /tmp/change.patch.gz > /tmp/change.patch
+          git apply --whitespace=nowarn /tmp/change.patch
+          python3 tools/make-icons.py
+          rm -rf .sync
+          git config user.name "kfa21"
+          git config user.email "farhankazi2001@gmail.com"
+          git add -A
+          git commit -m "Add plans, parent gate, admin page, legal pages and PWA"
+          git push
