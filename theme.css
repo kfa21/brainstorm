@@ -58,6 +58,10 @@ html[data-theme="night"] .rolesel:hover,
 html[data-theme="night"] .licdate:hover,
 html[data-theme="night"] .tinybtn:hover,
 html[data-theme="night"] .kidrow:hover{ border-color:#b9a7ff; }
+html[data-theme="night"] .tinybtn.danger{
+  color:#fca5a5; border-color:#7f1d1d;
+}
+html[data-theme="night"] .tinybtn.danger:hover{ border-color:#fca5a5; }
 html[data-theme="night"] .modetab.is-on{
   background:linear-gradient(120deg,#7c3aed,#ec4899);
   border-color:transparent; color:#fff;
@@ -133,6 +137,7 @@ html[data-theme="night"] .lockcard,
 html[data-theme="night"] .importbox{
   background:#221d3a; border-color:#6b5aa8; color:#d6cef0;
 }
+html[data-theme="night"] .classcode{ color:#c4b5fd; }
 html[data-theme="night"] .facts li,
 html[data-theme="night"] .histrow,
 html[data-theme="night"] .resbox,
