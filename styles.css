@@ -95,9 +95,15 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
   font-size:2rem; width:52px; height:52px; flex:0 0 52px; border-radius:16px;
   display:grid; place-items:center; background:color-mix(in srgb, var(--accent) 14%, white);
 }
+.gbody{flex:1; min-width:0}
 .gname{font-weight:700; font-size:1.06rem; letter-spacing:-.2px}
 .gblurb{font-size:.85rem; color:var(--muted); margin-top:3px; line-height:1.35}
 .gfoot{margin-top:9px; font-size:.78rem; font-weight:600; color:var(--accent)}
+.gprogress{display:flex; align-items:center; gap:6px; margin-top:6px; font-size:.72rem; font-weight:600; color:var(--muted)}
+.gprogress-label{white-space:nowrap}
+.gprogress-bar{flex:1; min-width:36px; height:6px; border-radius:999px; background:#eee8ff; overflow:hidden}
+.gprogress-bar i{display:block; height:100%; border-radius:999px; background:var(--accent); transition:width .35s ease}
+.gprogress-pct{min-width:30px; text-align:right; color:var(--accent)}
 .tinyfoot{text-align:center; color:var(--muted); font-size:.82rem; margin-top:20px}
 .sitefooter{text-align:center; font-size:.8rem; color:var(--muted); padding:8px 12px 22px; font-weight:600}
 .sitefooter a{color:var(--brand); text-decoration:none; font-weight:700}
@@ -237,6 +243,7 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
 }
 .slot.filled{background:#ede9fe; border-style:solid; border-color:#a78bfa}
 .slots.reveal .slot{background:#dcfce7; border-color:#34d399; border-style:solid; color:#047857}
+.slots.wrong .slot{background:#fee2e2; border-color:var(--bad); border-style:solid; color:#b91c1c}
 .pool{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:6px; max-width:460px}
 .letter{
   width:clamp(38px,10vw,52px); height:clamp(46px,11vw,60px); border-radius:14px;

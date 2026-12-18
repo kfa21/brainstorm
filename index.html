@@ -63,7 +63,7 @@
 
       <div class="hero">
         <h1>Play. Think. Level&nbsp;up. 🚀</h1>
-        <p>13 quick brain games made for 9-year-old geniuses. Every correct answer earns XP and stars — how far up the brain ranks can you climb?</p>
+        <p>13 quick brain games made for young geniuses. Every correct answer earns XP and stars — how far up the brain ranks can you climb?</p>
         <div class="rankwrap">
           <div class="rankbar"><span id="rankBar"></span></div>
           <div class="ranklabel" id="rankNext">0 XP to Sharp Thinker</div>
@@ -96,7 +96,7 @@
         <button class="ghost" id="backBtn">← Games</button>
         <div class="playmid">
           <div class="playtitle" id="playTitle">Game</div>
-          <div class="playround" id="roundLine">Round 1 of 8</div>
+          <div class="playround" id="roundLine">Level 1 of 5 · Round 1 of 8</div>
           <div class="bar"><span id="bar"></span></div>
         </div>
         <div class="scorepill" id="scoreLine">✅ 0/8</div>
@@ -113,13 +113,14 @@
         <div class="stars" id="resStars">☆☆☆</div>
         <p class="resmsg" id="resMsg"></p>
         <div class="resgrid">
-          <div class="resbox"><span id="resScore">0</span><small>correct</small></div>
-          <div class="resbox"><span id="resXp">+0</span><small>XP earned</small></div>
-          <div class="resbox"><span id="resBest">0</span><small>your best</small></div>
+          <div class="resbox"><span id="resScore">0</span><small id="resScoreLabel">level score</small></div>
+          <div class="resbox"><span id="resXp">+0</span><small id="resXpLabel">XP earned</small></div>
+          <div class="resbox"><span id="resBest">0%</span><small id="resBestLabel">progress</small></div>
         </div>
         <div class="resbtns">
+          <button class="bigbtn primary" id="nextLevelBtn" hidden>Go to level 2 →</button>
           <button class="bigbtn primary" id="againBtn">Play again 🔁</button>
-          <button class="bigbtn" id="homeBtn">Pick another game 🎮</button>
+          <button class="bigbtn" id="homeBtn">Try new game 🎮</button>
         </div>
       </div>
     </section>

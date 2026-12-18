@@ -59,13 +59,16 @@ function applyMute() {
 
 /* ---------------- save data ---------------- */
 const SAVE_KEY = 'brainquest_v1';
-let save = { xp: 0, best: {}, plays: {} };
+const QUESTIONS_PER_LEVEL = 8;
+const MAX_LEVELS = 5;
+let save = { xp: 0, best: {}, plays: {}, levels: {} };
 try {
   const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
   if (raw && typeof raw === 'object') {
     save.xp = Number(raw.xp) || 0;
     save.best = raw.best || {};
     save.plays = raw.plays || {};
+    save.levels = raw.levels || {};
   }
 } catch (e) { /* fresh start */ }
 function persist() {
@@ -98,13 +101,19 @@ function renderHome() {
   GAMES.forEach(g => {
     const card = el('button', 'gcard');
     card.style.setProperty('--accent', g.color);
-    const best = save.best[g.id];
+    const levelsDone = Math.min(MAX_LEVELS, Number(save.levels && save.levels[g.id]) || 0);
+    const pct = Math.round((levelsDone / MAX_LEVELS) * 100);
     card.innerHTML =
       '<div class="gemoji">' + g.emoji + '</div>' +
       '<div class="gbody">' +
         '<div class="gname">' + g.name + '</div>' +
         '<div class="gblurb">' + g.blurb + '</div>' +
-        '<div class="gfoot">' + (best ? '⭐ Best ' + best + '/' + g.rounds : 'Tap to play →') + '</div>' +
+        '<div class="gfoot">Tap to play →</div>' +
+        '<div class="gprogress" aria-label="Game progress ' + pct + '%">' +
+          '<span class="gprogress-label">Progress</span>' +
+          '<span class="gprogress-bar"><i style="width:' + pct + '%"></i></span>' +
+          '<span class="gprogress-pct">' + pct + '%</span>' +
+        '</div>' +
       '</div>';
     card.addEventListener('click', () => { sfxTap(); startGame(g.id); });
     grid.appendChild(card);
@@ -130,8 +139,9 @@ function goHome() {
 
 /* ---------------- game loop ---------------- */
 let current = null;
+let level = 1;
 let round = 0;
-let correctCount = 0;
+let levelCorrect = 0;
 let locked = true;
 let timers = [];
 
@@ -144,7 +154,7 @@ function clearTimers() {
   timers.forEach(clearTimeout);
   timers = [];
 }
-const totalRounds = () => (current && current.rounds) || 8;
+const totalRounds = () => QUESTIONS_PER_LEVEL;
 
 function setFeedback(text, state) {
   const f = $('#feedback');
@@ -154,16 +164,24 @@ function setFeedback(text, state) {
 
 function updateHud() {
   const total = totalRounds();
-  $('#scoreLine').textContent = '✅ ' + correctCount + '/' + total;
-  $('#roundLine').textContent = 'Round ' + Math.min(round, total) + ' of ' + total;
-  $('#bar').style.width = Math.min(100, ((round - 1) / total) * 100) + '%';
+  $('#scoreLine').textContent = '✅ ' + levelCorrect + '/' + total;
+  $('#roundLine').textContent = 'Level ' + level + ' of ' + MAX_LEVELS + ' · Round ' + Math.min(round, total) + ' of ' + total;
+  const done = (level - 1) * total + Math.max(0, round - 1);
+  $('#bar').style.width = Math.min(100, (done / (total * MAX_LEVELS)) * 100) + '%';
 }
 
 function startGame(id) {
   current = GAMES.find(g => g.id === id);
   if (!current) return;
+  const done = Math.min(MAX_LEVELS, Number(save.levels && save.levels[current.id]) || 0);
+  const startLevel = done >= MAX_LEVELS ? 1 : done + 1;
+  startLevelAt(startLevel);
+}
+
+function startLevelAt(lv) {
+  level = Math.max(1, Math.min(MAX_LEVELS, lv));
   round = 0;
-  correctCount = 0;
+  levelCorrect = 0;
   locked = true;
   clearTimers();
   $('#playTitle').textContent = current.emoji + ' ' + current.name;
@@ -176,13 +194,13 @@ function startGame(id) {
 function nextRound() {
   clearTimers();
   round++;
-  if (round > totalRounds()) return endGame();
+  if (round > totalRounds()) return endLevel();
   locked = false;
   const stage = $('#stage');
   stage.innerHTML = '';
   setFeedback('');
   updateHud();
-  current.round(stage, round);
+  current.round(stage, round, level);
 }
 
 function judge(ok, note) {
@@ -190,7 +208,7 @@ function judge(ok, note) {
   locked = true;
   clearTimers();
   if (ok) {
-    correctCount++;
+    levelCorrect++;
     sfxGood();
   } else {
     sfxBad();
@@ -198,44 +216,69 @@ function judge(ok, note) {
   setFeedback(
     ok
       ? pick(['Nice work! 🎉', 'Yes! ⭐', 'Brain power! 💪', 'Boom — correct ✅', 'Genius! 🌟'])
-      : (note || 'Not this one — you get the next one! 💫'),
+      : (note || 'Not this one — next question! 💫'),
     ok ? 'good' : 'bad'
   );
   updateHud();
-  later(nextRound, ok ? 950 : 1900);
+  later(nextRound, ok ? 950 : 1200);
 }
 
-function endGame() {
+function endLevel() {
   clearTimers();
   locked = true;
   const total = totalRounds();
-  const ratio = correctCount / total;
+  const ratio = levelCorrect / total;
   const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0;
-  const xpGain = correctCount * 10 + stars * 20;
+  const xpGain = levelCorrect * 10 + stars * 20;
 
   save.xp += xpGain;
   const prevBest = save.best[current.id] || 0;
-  save.best[current.id] = Math.max(prevBest, correctCount);
+  save.best[current.id] = Math.max(prevBest, levelCorrect);
+  const prevLevel = Math.min(MAX_LEVELS, Number(save.levels && save.levels[current.id]) || 0);
+  const bestLevel = Math.max(prevLevel, level);
+  save.levels[current.id] = bestLevel;
   save.plays[current.id] = (save.plays[current.id] || 0) + 1;
   persist();
 
   if (stars > 0) sfxWin();
 
   const rankNow = rankInfo(save.xp);
+  const isFinal = level >= MAX_LEVELS;
+  const progressPct = Math.round((bestLevel / MAX_LEVELS) * 100);
   const messages = [
-    'Every brain game makes you a little sharper. Try this one again and beat your score! 🌱',
-    'Good start! You are already finding patterns. One more go? 💪',
-    'Strong work! You are getting quick at this. 🚀',
+    'Good effort! Try the next level or a new game. 🌱',
+    'Nice work! You are getting sharper. 💪',
+    'Strong level! Keep going. 🚀',
     'Amazing! That is champion-level thinking. 🏆'
   ];
 
-  $('#resEmoji').textContent = stars === 3 ? '🏆' : stars === 2 ? '🎉' : stars === 1 ? '👍' : '🌱';
-  $('#resTitle').textContent = stars === 3 ? 'Perfect brain blast!' : 'Round complete!';
+  $('#resEmoji').textContent = isFinal ? '🏆' : (stars === 3 ? '🎉' : stars === 2 ? '⭐' : '👍');
+  $('#resTitle').textContent = isFinal ? 'Game complete!' : 'Level ' + level + ' complete!';
   $('#resStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-  $('#resMsg').textContent = messages[stars] + ' Your rank: ' + rankNow.emoji + ' ' + rankNow.name + '.';
-  $('#resScore').textContent = correctCount + '/' + total;
+  $('#resMsg').textContent = (isFinal
+    ? 'You finished all ' + MAX_LEVELS + ' levels! Try a new game or play again.'
+    : 'Go to the next level, or try a new game?') + ' Your rank: ' + rankNow.emoji + ' ' + rankNow.name + '.';
+  $('#resScore').textContent = levelCorrect + '/' + total;
   $('#resXp').textContent = '+' + xpGain;
-  $('#resBest').textContent = save.best[current.id] + '/' + total;
+  $('#resBest').textContent = progressPct + '%';
+  $('#resScoreLabel').textContent = 'level score';
+  $('#resXpLabel').textContent = 'XP earned';
+  $('#resBestLabel').textContent = 'progress';
+
+  const nextBtn = $('#nextLevelBtn');
+  const againBtn = $('#againBtn');
+  const homeBtn = $('#homeBtn');
+  if (isFinal) {
+    nextBtn.hidden = true;
+    againBtn.hidden = false;
+    againBtn.textContent = 'Play again 🔁';
+    homeBtn.textContent = 'Try new game 🎮';
+  } else {
+    nextBtn.hidden = false;
+    nextBtn.textContent = 'Go to level ' + (level + 1) + ' →';
+    againBtn.hidden = true;
+    homeBtn.textContent = 'Try new game 🎮';
+  }
 
   show('results');
 }
@@ -256,7 +299,6 @@ function mcq(host, options, correctIdx, layoutClass) {
         judge(true);
       } else {
         b.classList.add('wrong');
-        if (wrap.children[correctIdx]) wrap.children[correctIdx].classList.add('correct');
         judge(false);
       }
     });
@@ -285,6 +327,9 @@ function initApp() {
   $('#backBtn').addEventListener('click', goHome);
   $('#homeBtn').addEventListener('click', goHome);
   $('#againBtn').addEventListener('click', () => { if (current) startGame(current.id); });
+  $('#nextLevelBtn').addEventListener('click', () => {
+    if (current && level < MAX_LEVELS) startLevelAt(level + 1);
+  });
   $('#muteBtn').addEventListener('click', () => {
     muted = !muted;
     localStorage.setItem('bq_muted', muted ? '1' : '0');

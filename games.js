@@ -182,8 +182,7 @@ const GAMES = [
             } else {
               phase = 'done';
               c.classList.add('nope');
-              lit.forEach(j => cells[j].classList.add('found', 'lit'));
-              judge(false, 'You missed a few — watch them light up again! 👀');
+              judge(false, 'Not this one — next question! 💫');
             }
           });
         });
@@ -213,8 +212,7 @@ const GAMES = [
             judge(true);
           } else {
             b.classList.add('picked-wrong');
-            grid.children[oddIndex].classList.add('picked-right');
-            judge(false, 'Close! The odd one is highlighted in green.');
+            judge(false, 'Not this one — next question! 💫');
           }
         });
         grid.appendChild(b);
@@ -242,7 +240,7 @@ const GAMES = [
       host.appendChild(bar);
 
       const opts = numberOptions(ans, () => ans + randInt(-8, 8));
-      const wrap = mcq(host, opts.options, opts.correct, 'grid4');
+      mcq(host, opts.options, opts.correct, 'grid4');
 
       requestAnimationFrame(() => requestAnimationFrame(() => {
         fill.style.transition = 'width 10s linear';
@@ -250,8 +248,7 @@ const GAMES = [
       }));
 
       later(() => {
-        if (wrap.children[opts.correct]) wrap.children[opts.correct].classList.add('correct');
-        judge(false, '⏰ Time! ' + a + ' ' + op + ' ' + b + ' = ' + ans);
+        judge(false, '⏰ Time! Next question! 💫');
       }, 10000);
     }
   },
@@ -320,27 +317,12 @@ const GAMES = [
         sfxTap();
       });
 
-      let attempts = 0;
       function check() {
         if (locked) return;
         const guess = chosen.map(c => c.ch).join('');
         if (guess === answer) { judge(true); return; }
-        attempts++;
-        if (attempts < 2) {
-          slots.classList.add('shake');
-          later(() => slots.classList.remove('shake'), 420);
-          note.textContent = 'Almost! Try a different order.';
-          sfxBad();
-          while (chosen.length) takeBack(true);
-        } else {
-          slotEls.forEach((s, i) => {
-            s.textContent = answer[i];
-            s.classList.add('filled');
-          });
-          slots.classList.add('reveal');
-          note.textContent = 'The word was ' + answer + '.';
-          judge(false, 'The word was ' + answer + ' — nice try!');
-        }
+        slots.classList.add('wrong');
+        judge(false, 'Not this word — next question! 💫');
       }
     }
   },
@@ -617,12 +599,11 @@ const GAMES = [
 
   /* 12 --------------------------------------------------- */
   {
-    id: 'sort', name: 'Speed Sort', emoji: '🚦', color: '#ef4444', rounds: 3,
+    id: 'sort', name: 'Speed Sort', emoji: '🚦', color: '#ef4444', rounds: 8,
     blurb: 'Tap the numbers in order — 1 to 9 — as fast as you can.',
     round(host) {
       const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
       let next = 1;
-      let slips = 0;
       const t0 = Date.now();
 
       ask(host, 'Tap the numbers <b>1 → 9</b> in order. Ready, set, go!');
@@ -641,16 +622,14 @@ const GAMES = [
             sfxTap();
             if (next > 9) {
               const secs = ((Date.now() - t0) / 1000).toFixed(1);
-              info.textContent = 'Finished in ' + secs + 's' + (slips === 0 ? ' — perfect! 🌟' : ' (' + slips + ' slip' + (slips > 1 ? 's' : '') + ')');
+              info.textContent = 'Finished in ' + secs + 's — great! 🌟';
               judge(true);
             } else {
               info.textContent = 'Next: ' + next;
             }
           } else {
-            slips++;
             b.classList.add('bad');
-            later(() => b.classList.remove('bad'), 320);
-            sfxBad();
+            judge(false, 'Not this one — next question! 💫');
           }
         });
         grid.appendChild(b);
