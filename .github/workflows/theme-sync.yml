@@ -19,7 +19,7 @@ jobs:
           set -e
           test -f .sync/theme_04.txt
           test "$(wc -c < .sync/theme_04.txt)" -eq 284
-          cat .sync/theme_*.txt > /tmp/theme.patch.gz
+          cat .sync/theme_*.txt | base64 -d > /tmp/theme.patch.gz
           gunzip -c /tmp/theme.patch.gz > /tmp/theme.patch
           git apply --binary /tmp/theme.patch
           rm -rf .sync
