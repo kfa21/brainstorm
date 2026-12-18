@@ -76,6 +76,7 @@
               <tr>
                 <th>Username</th>
                 <th>Display name</th>
+                <th>Role</th>
                 <th>Plan</th>
                 <th>Trial end date</th>
                 <th>Overall score</th>
@@ -107,6 +108,47 @@
               <tbody id="kidResultsBody"></tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      <div class="resultcard admin-listcard" id="licenceCard">
+        <h2>Licences</h2>
+        <p class="hintline">Teacher and centre accounts, licences and all classes. Only an admin can change these.</p>
+        <p class="licenhint" id="licenceHint"></p>
+
+        <h3 class="lichead">Teacher and centre accounts</h3>
+        <div class="tablewrap">
+          <table class="kidtable" id="teachersTable">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Display name</th>
+                <th>Role</th>
+                <th>Licence ends</th>
+                <th>Classes</th>
+                <th>Kids</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="teachersBody"></tbody>
+          </table>
+        </div>
+
+        <h3 class="lichead">Classes</h3>
+        <div class="tablewrap">
+          <table class="kidtable" id="classesTable">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Code</th>
+                <th>Teacher</th>
+                <th>Role</th>
+                <th>Kids</th>
+                <th>Licence ends</th>
+              </tr>
+            </thead>
+            <tbody id="classesBody"></tbody>
+          </table>
         </div>
       </div>
     </section>

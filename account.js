@@ -135,6 +135,8 @@ const ACCOUNT = (function () {
         username: meta.username || old.username || '',
         display_name: meta.display_name || old.display_name || '',
         is_admin: old.is_admin || false,
+        role: old.role || 'kid',
+        centre_until: old.centre_until || null,
         created_at: old.created_at || null
       }
     };
@@ -262,8 +264,14 @@ const ACCOUNT = (function () {
   async function loadProfile() {
     const u = user();
     if (!u) return null;
-    const res = await api('/rest/v1/profiles?select=id,username,display_name,created_at,is_admin&id=eq.' +
+    let res = await api('/rest/v1/profiles?select=id,username,display_name,created_at,is_admin,role,centre_until&id=eq.' +
       encodeURIComponent(u.id));
+    /* Before sql/classroom.sql is run, the role and centre_until columns may not
+       exist yet. Fall back to the old columns so existing pages keep working. */
+    if (!res.ok) {
+      res = await api('/rest/v1/profiles?select=id,username,display_name,created_at,is_admin&id=eq.' +
+        encodeURIComponent(u.id));
+    }
     if (res.ok && Array.isArray(res.body) && res.body.length > 0) {
       const p = res.body[0];
       store(Object.assign({}, session, {
@@ -271,6 +279,8 @@ const ACCOUNT = (function () {
           username: p.username || u.username,
           display_name: p.display_name || u.display_name,
           is_admin: !!p.is_admin,
+          role: p.role || u.role || 'kid',
+          centre_until: p.centre_until || u.centre_until || null,
           created_at: p.created_at || u.created_at
         })
       }));
@@ -496,6 +506,192 @@ const ACCOUNT = (function () {
     };
   }
 
+  /* ---------------- classroom: teacher, centre and kid class ---------------- */
+  function classroomError(res, fallback) {
+    const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
+    if (msg.indexOf('could not find the function') >= 0 || msg.indexOf('schema cache') >= 0 || msg.indexOf('does not exist') >= 0) {
+      return 'Classroom features are not ready. Run sql/classroom.sql in Supabase first.';
+    }
+    if (msg.indexOf('class code not found') >= 0) return 'Class code not found. Check the code and try again.';
+    if (msg.indexOf('already in a class') >= 0) return 'You are already in a class. Leave it first, then join the new one.';
+    if (msg.indexOf('class full') >= 0) return 'This class is full (30 kids).';
+    if (msg.indexOf('class name is required') >= 0) return 'Please type a class name.';
+    if (msg.indexOf('teacher not found') >= 0) return 'That account is not a teacher or centre account. Mark it as teacher or centre first.';
+    if (msg.indexOf('account not found') >= 0) return 'Account not found. Refresh the list and try again.';
+    if (msg.indexOf('not allowed') >= 0 || msg.indexOf('permission') >= 0) return 'This account cannot do that. Only the class teacher or the site owner can.';
+    return res.offline ? 'No internet. Try again when you are online.' : fallback;
+  }
+
+  async function rpc(name, body) {
+    await ensureFresh();
+    return api('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(body || {}) });
+  }
+
+  async function joinClass(code) {
+    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
+    const res = await rpc('join_class', { p_code: String(code || '').trim() });
+    if (!res.ok) return { ok: false, error: classroomError(res, 'Could not join the class. Check the code and try again.') };
+    const row = (Array.isArray(res.body) && res.body[0]) || {};
+    return { ok: true, classId: row.class_id, className: row.class_name, teacherUsername: row.teacher_username };
+  }
+
+  async function leaveClass() {
+    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
+    const res = await rpc('leave_class', {});
+    if (!res.ok) return { ok: false, error: classroomError(res, 'Could not leave the class. Try again.') };
+    return { ok: true };
+  }
+
+  async function myClass() {
+    if (!isSignedIn()) return { ok: false, cls: null, error: 'Please sign in first.' };
+    const res = await rpc('my_class', {});
+    if (!res.ok) {
+      const err = classroomError(res, 'Could not load your class. Try again.');
+      return { ok: false, cls: null, needsSql: err.indexOf('sql/classroom.sql') >= 0, error: err };
+    }
+    const row = (Array.isArray(res.body) && res.body[0]) || null;
+    return {
+      ok: true,
+      cls: row ? {
+        classId: row.class_id,
+        className: row.class_name,
+        teacherUsername: row.teacher_username,
+        joinedAt: row.joined_at
+      } : null
+    };
+  }
+
+  async function createClass(name) {
+    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
+    const res = await rpc('create_class', { p_name: String(name || '').trim() });
+    if (!res.ok) return { ok: false, error: classroomError(res, 'Could not make the class. Try again.') };
+    const row = (Array.isArray(res.body) && res.body[0]) || {};
+    return {
+      ok: true,
+      cls: { id: row.id, name: row.name, code: row.code, createdAt: row.created_at }
+    };
+  }
+
+  async function teacherClasses() {
+    if (!isSignedIn()) return { ok: false, classes: [], error: 'Please sign in first.' };
+    const res = await rpc('teacher_classes', {});
+    if (!res.ok) {
+      return { ok: false, classes: [], needsSql: classroomError(res, '').indexOf('sql/classroom.sql') >= 0, error: classroomError(res, 'Could not load your classes. Try again.') };
+    }
+    const rows = Array.isArray(res.body) ? res.body : [];
+    return {
+      ok: true,
+      classes: rows.map(function (r) {
+        return {
+          id: r.id,
+          name: r.name,
+          code: r.code,
+          createdAt: r.created_at,
+          kidCount: Number(r.kid_count) || 0,
+          licensed: !!r.licensed,
+          licenceUntil: r.licence_until || null
+        };
+      })
+    };
+  }
+
+  async function teacherClassOverview(classId, day) {
+    if (!classId) return { ok: false, overview: null, error: 'No class selected.' };
+    const res = await rpc('teacher_class_overview', { p_class_id: classId, p_day: day });
+    if (!res.ok) return { ok: false, overview: null, error: classroomError(res, 'Could not load the class summary. Try again.') };
+    const r = (Array.isArray(res.body) && res.body[0]) || null;
+    if (!r) return { ok: false, overview: null, error: 'Class not found.' };
+    return {
+      ok: true,
+      overview: {
+        id: r.id,
+        name: r.name,
+        code: r.code,
+        teacherId: r.teacher_id,
+        licenceUntil: r.licence_until || null,
+        licensed: !!r.licensed,
+        kidCount: Number(r.kid_count) || 0,
+        visibleKids: Number(r.visible_kids) || 3,
+        activeToday: Number(r.active_today) || 0,
+        checkinsToday: Number(r.checkins_today) || 0,
+        gamesTestsToday: Number(r.games_tests_today) || 0
+      }
+    };
+  }
+
+  async function teacherClassKids(classId, day) {
+    if (!classId) return { ok: false, kids: [], error: 'No class selected.' };
+    const res = await rpc('teacher_class_kids', { p_class_id: classId, p_day: day });
+    if (!res.ok) return { ok: false, kids: [], error: classroomError(res, 'Could not load the kids in this class. Try again.') };
+    const rows = Array.isArray(res.body) ? res.body : [];
+    return {
+      ok: true,
+      kids: rows.map(function (r) {
+        return {
+          id: r.id,
+          username: r.username,
+          displayName: r.display_name || '',
+          plan: r.plan || 'free',
+          trialEndsAt: r.trial_ends_at || null,
+          unlockedAt: r.unlocked_at || null,
+          overallScore: Number(r.overall_score) || 0,
+          pointsToday: Number(r.points_today) || 0,
+          checkedInToday: !!r.checked_in_today,
+          lastActivity: r.last_activity || null,
+          bestIq: r.best_iq === null || r.best_iq === undefined ? null : Number(r.best_iq)
+        };
+      })
+    };
+  }
+
+  async function teacherRemoveKid(classId, kidId) {
+    if (!classId || !kidId) return { ok: false, error: 'No kid to remove.' };
+    const res = await rpc('teacher_remove_kid', { p_class_id: classId, kid: kidId });
+    if (!res.ok) return { ok: false, error: classroomError(res, 'Could not remove that kid. Try again.') };
+    return { ok: true };
+  }
+
+  async function teacherKidResults(kidId) {
+    if (!kidId) return { ok: false, rows: [], error: 'No kid to show.' };
+    const res = await rpc('teacher_kid_results', { kid: kidId });
+    if (!res.ok) return { ok: false, rows: [], error: classroomError(res, 'Could not load the results. Try again.') };
+    return { ok: true, rows: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  async function adminTeachers() {
+    if (!isSignedIn()) return { ok: false, teachers: [], error: 'Please sign in first.' };
+    const res = await rpc('admin_teachers_overview', {});
+    if (!res.ok) {
+      const err = classroomError(res, 'Could not load teacher accounts. Try again.');
+      return { ok: false, teachers: [], needsSql: err.indexOf('sql/classroom.sql') >= 0, error: err };
+    }
+    return { ok: true, teachers: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  async function adminClasses() {
+    if (!isSignedIn()) return { ok: false, classes: [], error: 'Please sign in first.' };
+    const res = await rpc('admin_classes_overview', {});
+    if (!res.ok) {
+      const err = classroomError(res, 'Could not load classes. Try again.');
+      return { ok: false, classes: [], needsSql: err.indexOf('sql/classroom.sql') >= 0, error: err };
+    }
+    return { ok: true, classes: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  async function adminSetRole(id, role) {
+    if (!id) return { ok: false, error: 'No account to update.' };
+    const res = await rpc('admin_set_role', { kid: id, p_role: role });
+    if (!res.ok) return { ok: false, error: classroomError(res, 'Could not change the role. Try again.') };
+    return { ok: true };
+  }
+
+  async function adminSetLicence(id, until) {
+    if (!id) return { ok: false, error: 'No teacher account to update.' };
+    const res = await rpc('admin_set_licence', { p_teacher: id, p_until: until || null });
+    if (!res.ok) return { ok: false, error: classroomError(res, 'Could not change the licence. Try again.') };
+    return { ok: true };
+  }
+
   /* ---------------- admin: plan summary, kids and unlock ---------------- */
   function adminError(res, fallback) {
     const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
@@ -599,6 +795,19 @@ const ACCOUNT = (function () {
     myPlan: myPlan,
     adminSummary: adminSummary,
     adminKids: adminKids,
-    adminSetUnlocked: adminSetUnlocked
+    adminSetUnlocked: adminSetUnlocked,
+    joinClass: joinClass,
+    leaveClass: leaveClass,
+    myClass: myClass,
+    createClass: createClass,
+    teacherClasses: teacherClasses,
+    teacherClassOverview: teacherClassOverview,
+    teacherClassKids: teacherClassKids,
+    teacherRemoveKid: teacherRemoveKid,
+    teacherKidResults: teacherKidResults,
+    adminTeachers: adminTeachers,
+    adminClasses: adminClasses,
+    adminSetRole: adminSetRole,
+    adminSetLicence: adminSetLicence
   };
 })();

@@ -46,6 +46,33 @@ practice and fun. Terms: trial and free plan limits, USD 9 one-time unlock, IQ
 score is an estimate for fun and not a clinical test, no warranty, and support
 is "contact the site owner".
 
+## Classroom plan
+
+The classroom plan for tuition centres and schools lives in `classroom.html`,
+`class.html` and `docs/classroom-offer.md` / `docs/classroom-email.md`. All
+database changes are in ONE file: `sql/classroom.sql`.
+
+- `profiles.role` is `kid`, `teacher` or `centre` (default `kid`). Only an
+  admin can change a role. Existing accounts stay `kid`; admin accounts keep
+  `is_admin`.
+- `profiles.centre_until` is the licence end time (null = no licence). Only an
+  admin can change it. No price is stored in the database.
+- A teacher or centre account lands on `class.html` when signed in and does not
+  play the kids games or tests.
+- A teacher makes classes with a short code like `BS-4K7Q`. Kids join from the
+  Account page "My class" box with the code. A kid is in at most one class and
+  can leave. A teacher can remove a kid. A class holds up to 30 kids.
+- A teacher without a licence sees at most 3 kids (trial). With an active
+  licence all 30 kids show and the class gets unlocked features: full
+  25-question Brain Storm Junior test, full history, printable reports.
+- `admin.html` has a Licence section: change roles, mark a teacher or centre
+  account licensed for 12 months, edit or end the licence, and see all classes
+  with kid count and licence end date.
+- All class functions are `security definer` and check the signed-in user is the
+  teacher of that class or an admin. If `sql/classroom.sql` has not been run
+  yet, the class page, Account "My class" box and Licence section show a clear
+  message without breaking the other pages.
+
 ## Owner admin page
 
 `admin.html` is a separate page for Farhan only. It is linked only from the
@@ -242,8 +269,15 @@ Other account rules:
 | `kids.css` | Styling for the kids panel. |
 | `account.js` | Accounts: sign up, sign in, password change, results, plan calls and admin calls. |
 | `admin.html` | Separate owner admin page, linked only from the Account page for admins. |
-| `admin.js` | Owner admin page logic: tiles, kids table, search, results, unlock, delete, CSV. |
+| `admin.js` | Owner admin page logic: tiles, kids table, search, results, unlock, delete, CSV, roles and licences. |
 | `admin.css` | Styles for the owner admin page. |
+| `classroom.html` | Plain-English classroom plan page for centres and schools. |
+| `classroom.css` | Styles for the classroom plan page. |
+| `class.html` | Teacher/centre class page: class code, tiles, kids list, results and CSV. |
+| `class.js` | Teacher/centre class page logic. |
+| `class.css` | Styles for the class page. |
+| `docs/classroom-offer.md` | One-page classroom offer sheet for centres. |
+| `docs/classroom-email.md` | Short classroom email for centres and schools. |
 | `privacy.html` | Plain-English privacy notice. |
 | `terms.html` | Plain-English terms of use. |
 | `legal.css` | Styles for the legal pages. |
@@ -254,6 +288,7 @@ Other account rules:
 | `sql/iq-score-admin-list.sql` | One-time database change: `results.iq_score` column, backfill and the first admin functions. |
 | `sql/points-checkin.sql` | One-time database change: `point_events` table, guard trigger, `my_points` and the admin list columns. |
 | `sql/plan-and-admin.sql` | One-time database change for plans and the owner admin page: unlock column, guards, `my_plan`, admin summary, kids overview and unlock functions. Run this file in Supabase first. |
+| `sql/classroom.sql` | One-time database change for the classroom plan: roles, `centre_until`, classes, class members, teacher/kid/admin class functions, licence functions and class-licensed plan rules. Run this file in Supabase before the classroom pages can work. |
 | `tools/iq-test.js` | A small Node script that checks the bank, scoring and plan rules. |
 
 The keyboard keys `1` to `4` pick the first four answers. Run

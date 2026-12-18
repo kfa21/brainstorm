@@ -146,6 +146,11 @@
     if (signedIn) {
       await ACCOUNT.ensureFresh();
       await ACCOUNT.loadProfile();
+      const teacher = ACCOUNT.user();
+      if (teacher && !teacher.is_admin && (teacher.role === 'teacher' || teacher.role === 'centre')) {
+        window.location.href = 'class.html';
+        return;
+      }
       const out = await ACCOUNT.myPoints(todayStr());
       if (out.ok) {
         summary = {

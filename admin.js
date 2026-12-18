@@ -46,6 +46,33 @@
     }
     return 'Free';
   }
+  function roleSelect(id, role) {
+    const roles = ['kid', 'teacher', 'centre'];
+    const cur = role || 'kid';
+    return '<select class="rolesel" data-role-id="' + esc(id) + '" aria-label="Account role">' +
+      roles.map(function (r) {
+        return '<option value="' + r + '"' + (r === cur ? ' selected' : '') + '>' + r + '</option>';
+      }).join('') +
+      '</select>';
+  }
+  function dateInputValue(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function plus12MonthsStr() {
+    const d = new Date();
+    const later = new Date(d.getFullYear() + 1, d.getMonth(), d.getDate());
+    return later.getFullYear() + '-' + String(later.getMonth() + 1).padStart(2, '0') + '-' + String(later.getDate()).padStart(2, '0');
+  }
+  function endOfDayIso(dateStr) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
+    const d = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 0);
+    if (isNaN(d.getTime())) return null;
+    return d.toISOString();
+  }
 
   function showGate(message) {
     $('#adminPanel').hidden = true;
@@ -151,6 +178,7 @@
     const ok2 = await loadKids();
     if (ok1 && ok2) $('#adminHint').textContent = '';
     else if (!ok1 && !ok2) $('#adminHint').textContent = 'The admin data is not ready. Run sql/plan-and-admin.sql in Supabase first.';
+    await loadLicences();
   }
 
   function renderKids() {
@@ -164,7 +192,7 @@
     body.innerHTML = '';
     if (list.length === 0) {
       const tr = document.createElement('tr');
-      tr.innerHTML = '<td colspan="9" class="empty">' + (kids.length === 0 ? 'No kid account yet.' : 'No kid matches that search.') + '</td>';
+      tr.innerHTML = '<td colspan="10" class="empty">' + (kids.length === 0 ? 'No kid account yet.' : 'No kid matches that search.') + '</td>';
       body.appendChild(tr);
       return;
     }
@@ -177,6 +205,7 @@
       tr.innerHTML =
         '<td><b>@' + esc(k.username) + '</b></td>' +
         '<td>' + esc(k.display_name || '—') + '</td>' +
+        '<td>' + roleSelect(k.id, k.role || 'kid') + '</td>' +
         '<td><span class="planpill plan-' + esc(k.plan) + '">' + esc(planLabel(k)) + '</span></td>' +
         '<td>' + esc(dateText(k.trial_ends_at)) + '</td>' +
         '<td>' + (Number(k.overall_score) || 0) + '</td>' +
@@ -189,12 +218,12 @@
           '<button class="tinybtn danger" type="button" data-act="delete" data-id="' + esc(k.id) + '">Delete</button>' +
         '</td>';
       tr.addEventListener('click', function (e) {
-        if (e.target && e.target.closest && e.target.closest('button')) return;
+        if (e.target && e.target.closest && e.target.closest('button, select')) return;
         openKid(k);
       });
       tr.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
-          if (e.target && e.target.closest && e.target.closest('button')) return;
+          if (e.target && e.target.closest && e.target.closest('button, select')) return;
           e.preventDefault();
           openKid(k);
         }
@@ -282,6 +311,175 @@
     $('#kidResultsHint').textContent = '';
   }
 
+  /* ---------------- licences and classes ---------------- */
+  let teachers = [];
+  let classes = [];
+
+  async function loadLicences() {
+    const hint = $('#licenceHint');
+    const t = await ACCOUNT.adminTeachers();
+    const c = await ACCOUNT.adminClasses();
+    if (!t.ok || !c.ok) {
+      hint.textContent = t.error || c.error || 'Could not load licences.';
+      if (!t.ok) {
+        teachers = [];
+        $('#teachersBody').innerHTML = '<tr><td colspan="7" class="empty">Licence list is not ready yet.</td></tr>';
+      } else {
+        teachers = t.teachers || [];
+        renderTeachers();
+      }
+      if (!c.ok) {
+        classes = [];
+        $('#classesBody').innerHTML = '<tr><td colspan="6" class="empty">Class list is not ready yet.</td></tr>';
+      } else {
+        classes = c.classes || [];
+        renderClasses();
+      }
+      return;
+    }
+    hint.textContent = '';
+    teachers = t.teachers || [];
+    classes = c.classes || [];
+    renderTeachers();
+    renderClasses();
+  }
+
+  function renderTeachers() {
+    const body = $('#teachersBody');
+    body.innerHTML = '';
+    if (teachers.length === 0) {
+      body.innerHTML = '<tr><td colspan="7" class="empty">No teacher or centre account yet. Change a kid account to teacher or centre in the kids list above.</td></tr>';
+      return;
+    }
+    teachers.forEach(function (t) {
+      const tr = document.createElement('tr');
+      const inputVal = dateInputValue(t.centre_until) || plus12MonthsStr();
+      let licCell;
+      if (!t.centre_until) {
+        licCell = '<span class="planpill plan-free">No licence</span>';
+      } else {
+        licCell = esc(dateText(t.centre_until)) + ' ' +
+          '<span class="planpill ' + (t.licensed ? 'plan-unlocked">Active' : 'plan-free">Ended') + '</span>';
+      }
+      tr.innerHTML =
+        '<td><b>@' + esc(t.username) + '</b></td>' +
+        '<td>' + esc(t.display_name || '—') + '</td>' +
+        '<td>' + roleSelect(t.id, t.role) + '</td>' +
+        '<td>' + licCell + '</td>' +
+        '<td>' + (Number(t.class_count) || 0) + '</td>' +
+        '<td>' + (Number(t.kid_count) || 0) + '</td>' +
+        '<td class="kidactions licactions">' +
+          '<input type="date" class="licdate" value="' + esc(inputVal) + '" aria-label="Licence end date" />' +
+          '<button class="tinybtn" type="button" data-lic="save" data-id="' + esc(t.id) + '">Save date</button>' +
+          '<button class="tinybtn" type="button" data-lic="year" data-id="' + esc(t.id) + '">Set 12 months</button>' +
+          '<button class="tinybtn danger" type="button" data-lic="end" data-id="' + esc(t.id) + '"' +
+            (t.centre_until ? '' : ' disabled') + '>End licence</button>' +
+        '</td>';
+      body.appendChild(tr);
+    });
+  }
+
+  function renderClasses() {
+    const body = $('#classesBody');
+    body.innerHTML = '';
+    if (classes.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">No class yet. Teachers make classes from their class page.</td></tr>';
+      return;
+    }
+    classes.forEach(function (c) {
+      const tr = document.createElement('tr');
+      const licCell = c.licence_until ? esc(dateText(c.licence_until)) : 'No licence';
+      tr.innerHTML =
+        '<td><b>' + esc(c.name) + '</b></td>' +
+        '<td>' + esc(c.code) + '</td>' +
+        '<td>@' + esc(c.teacher_username) + (c.teacher_display_name ? '<br><small>' + esc(c.teacher_display_name) + '</small>' : '') + '</td>' +
+        '<td>' + esc(c.teacher_role || '—') + '</td>' +
+        '<td>' + (Number(c.kid_count) || 0) + '</td>' +
+        '<td>' + licCell + '</td>';
+      body.appendChild(tr);
+    });
+  }
+
+  function teacherById(id) {
+    for (let i = 0; i < teachers.length; i++) if (String(teachers[i].id) === String(id)) return teachers[i];
+    return null;
+  }
+
+  async function onKidsChange(e) {
+    const sel = e.target && e.target.closest ? e.target.closest('select.rolesel') : null;
+    if (!sel) return;
+    const id = sel.getAttribute('data-role-id');
+    const role = sel.value;
+    const kid = kidById(id);
+    if (!kid) return;
+    const label = role === 'kid' ? 'a kid account' : (role === 'teacher' ? 'a teacher account' : 'a centre account');
+    if (!window.confirm('Change @' + kid.username + ' to ' + label + '? Only an admin can change a role.')) {
+      sel.value = kid.role || 'kid';
+      return;
+    }
+    sel.disabled = true;
+    const out = await ACCOUNT.adminSetRole(id, role);
+    sel.disabled = false;
+    if (!out.ok) { $('#adminHint').textContent = out.error; sel.value = kid.role || 'kid'; return; }
+    await loadAll();
+    $('#adminHint').textContent = '@' + kid.username + ' is now ' + label + '.';
+  }
+
+  async function onTeachersChange(e) {
+    const sel = e.target && e.target.closest ? e.target.closest('select.rolesel') : null;
+    if (!sel) return;
+    const id = sel.getAttribute('data-role-id');
+    const role = sel.value;
+    const t = teacherById(id);
+    if (!t) return;
+    const label = role === 'kid' ? 'a kid account' : (role === 'teacher' ? 'a teacher account' : 'a centre account');
+    if (!window.confirm('Change @' + t.username + ' to ' + label + '? Only an admin can change a role.')) {
+      sel.value = t.role;
+      return;
+    }
+    sel.disabled = true;
+    const out = await ACCOUNT.adminSetRole(id, role);
+    sel.disabled = false;
+    if (!out.ok) { $('#licenceHint').textContent = out.error; sel.value = t.role; return; }
+    await loadAll();
+    $('#adminHint').textContent = '@' + t.username + ' is now ' + label + '.';
+  }
+
+  async function onTeacherClick(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('button[data-lic]') : null;
+    if (!btn) return;
+    const id = btn.getAttribute('data-id');
+    const t = teacherById(id);
+    if (!t) return;
+    const act = btn.getAttribute('data-lic');
+    const tr = btn.closest('tr');
+    const dateBox = tr ? tr.querySelector('.licdate') : null;
+    let until = null;
+    if (act === 'year') {
+      const d = plus12MonthsStr();
+      if (dateBox) dateBox.value = d;
+      until = endOfDayIso(d);
+    } else if (act === 'save') {
+      const d = dateBox ? dateBox.value : '';
+      if (!d) { $('#licenceHint').textContent = 'Pick a licence end date first.'; return; }
+      until = endOfDayIso(d);
+      if (!until) { $('#licenceHint').textContent = 'That date is not valid. Try again.'; return; }
+    } else if (act === 'end') {
+      if (!window.confirm('End the licence for @' + t.username + ' now? The class goes back to the 3-kid trial.')) return;
+      until = null;
+    } else {
+      return;
+    }
+    btn.disabled = true;
+    const out = await ACCOUNT.adminSetLicence(id, until);
+    btn.disabled = false;
+    if (!out.ok) { $('#licenceHint').textContent = out.error; return; }
+    await loadAll();
+    $('#licenceHint').textContent = act === 'end'
+      ? 'Licence ended for @' + t.username + '.'
+      : 'Licence saved for @' + t.username + ' until ' + dateText(until) + '.';
+  }
+
   /* ---------------- CSV export ---------------- */
   function csvCell(v) {
     let s = v == null ? '' : String(v);
@@ -321,6 +519,9 @@
     $('#adminCsv').addEventListener('click', exportCsv);
     $('#kidSearch').addEventListener('input', renderKids);
     $('#kidsBody').addEventListener('click', onTableClick);
+    $('#kidsBody').addEventListener('change', onKidsChange);
+    $('#teachersBody').addEventListener('click', onTeacherClick);
+    $('#teachersBody').addEventListener('change', onTeachersChange);
     $('#kidBack').addEventListener('click', closeKid);
     const u = ACCOUNT.user();
     if (u && u.username) $('#adminUsername').value = u.username;

@@ -227,58 +227,52 @@ function endLevel() {
   clearTimers();
   locked = true;
   const total = totalRounds();
-  const ratio = levelCorrect / total;
-  const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0;
-  const xpGain = levelCorrect * 10 + stars * 20;
+  const passed = levelCorrect === total;
+  const wrong = total - levelCorrect;
+  const xpGain = levelCorrect * 10 + (passed ? 20 : 0);
 
   save.xp += xpGain;
   const prevBest = save.best[current.id] || 0;
   save.best[current.id] = Math.max(prevBest, levelCorrect);
   const prevLevel = Math.min(MAX_LEVELS, Number(save.levels && save.levels[current.id]) || 0);
-  const bestLevel = Math.max(prevLevel, level);
+  const bestLevel = passed ? Math.max(prevLevel, level) : prevLevel;
   save.levels[current.id] = bestLevel;
   save.plays[current.id] = (save.plays[current.id] || 0) + 1;
   persist();
 
-  if (stars > 0) sfxWin();
+  if (passed) sfxWin();
 
-  const rankNow = rankInfo(save.xp);
-  const isFinal = level >= MAX_LEVELS;
-  const progressPct = Math.round((bestLevel / MAX_LEVELS) * 100);
-  const messages = [
-    'Good effort! Try the next level or a new game. 🌱',
-    'Nice work! You are getting sharper. 💪',
-    'Strong level! Keep going. 🚀',
-    'Amazing! That is champion-level thinking. 🏆'
-  ];
+  const isFinal = passed && level >= MAX_LEVELS;
 
-  $('#resEmoji').textContent = isFinal ? '🏆' : (stars === 3 ? '🎉' : stars === 2 ? '⭐' : '👍');
-  $('#resTitle').textContent = isFinal ? 'Game complete!' : 'Level ' + level + ' complete!';
-  $('#resStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-  $('#resMsg').textContent = (isFinal
-    ? 'You finished all ' + MAX_LEVELS + ' levels! Try a new game or play again.'
-    : 'Go to the next level, or try a new game?') + ' Your rank: ' + rankNow.emoji + ' ' + rankNow.name + '.';
-  $('#resScore').textContent = levelCorrect + '/' + total;
-  $('#resXp').textContent = '+' + xpGain;
-  $('#resBest').textContent = progressPct + '%';
-  $('#resScoreLabel').textContent = 'level score';
-  $('#resXpLabel').textContent = 'XP earned';
-  $('#resBestLabel').textContent = 'progress';
+  $('#resEmoji').textContent = passed ? (isFinal ? '🏆' : '🎉') : '👍';
+  $('#resTitle').textContent = passed
+    ? (isFinal ? 'Game complete!' : 'Level ' + level + ' passed!')
+    : 'Not quite — try again!';
+  $('#resMsg').textContent = passed
+    ? (isFinal
+        ? 'You finished all ' + MAX_LEVELS + ' levels! Try a new game or play again.'
+        : 'All 8 right! Go to the next level, or try a new game?')
+    : 'You need all 8 right to pass this level. Try the same level again as many times as you like.';
+  $('#resRight').textContent = String(levelCorrect);
+  $('#resWrong').textContent = String(wrong);
 
   const nextBtn = $('#nextLevelBtn');
   const againBtn = $('#againBtn');
   const homeBtn = $('#homeBtn');
-  if (isFinal) {
-    nextBtn.hidden = true;
-    againBtn.hidden = false;
-    againBtn.textContent = 'Play again 🔁';
-    homeBtn.textContent = 'Try new game 🎮';
-  } else {
+  if (passed && !isFinal) {
     nextBtn.hidden = false;
     nextBtn.textContent = 'Go to level ' + (level + 1) + ' →';
     againBtn.hidden = true;
-    homeBtn.textContent = 'Try new game 🎮';
+  } else if (passed) {
+    nextBtn.hidden = true;
+    againBtn.hidden = false;
+    againBtn.textContent = 'Play again 🔁';
+  } else {
+    nextBtn.hidden = true;
+    againBtn.hidden = false;
+    againBtn.textContent = 'Try level ' + level + ' again 🔁';
   }
+  homeBtn.textContent = 'Try new game 🎮';
 
   show('results');
 }

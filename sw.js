@@ -8,10 +8,12 @@
    ========================================================= */
 'use strict';
 
-const CACHE_NAME = 'brainstorm-shell-v4';
+const CACHE_NAME = 'brainstorm-shell-v5';
 const SHELL = [
   'index.html',
   'iq.html',
+  'classroom.html',
+  'classroom.css',
   'privacy.html',
   'terms.html',
   'styles.css',
@@ -70,8 +72,9 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;
   /* Account, auth and results API paths: network only, never cached. */
   if (isApiPath(url.pathname)) return;
-  /* The admin page is not cached in the shared app shell. */
-  if (url.pathname.endsWith('/admin.html') || url.pathname.endsWith('/admin.js') || url.pathname.endsWith('/admin.css')) return;
+  /* The admin page and teacher class page are not cached in the shared app shell. */
+  if (url.pathname.endsWith('/admin.html') || url.pathname.endsWith('/admin.js') || url.pathname.endsWith('/admin.css') ||
+      url.pathname.endsWith('/class.html') || url.pathname.endsWith('/class.js') || url.pathname.endsWith('/class.css')) return;
 
   /* Pages: try the network first so updates show; use the cache offline. */
   if (req.mode === 'navigate') {

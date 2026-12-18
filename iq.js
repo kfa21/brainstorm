@@ -286,9 +286,14 @@
     await afterSignIn();
   }
 
+  function isTeacherUser(u) {
+    return !!(u && !u.is_admin && (u.role === 'teacher' || u.role === 'centre'));
+  }
+
   async function afterSignIn() {
     await ACCOUNT.ensureFresh();
     await ACCOUNT.loadProfile();
+    if (isTeacherUser(ACCOUNT.user())) { window.location.href = 'class.html'; return; }
     await ACCOUNT.flush();
     if (typeof PLAN_UI !== 'undefined') await PLAN_UI.refresh();
     await refreshTestsToday();
@@ -919,6 +924,64 @@
     $('#newPass').value = '';
     $('#newPass2').value = '';
     show('account');
+    loadMyClassBox();
+  }
+
+  /* ---------------- my class (kid account) ---------------- */
+  async function loadMyClassBox() {
+    const hint = $('#myClassHint');
+    const joined = $('#myClassJoined');
+    const join = $('#myClassJoin');
+    if (!hint || !joined || !join) return;
+    hint.textContent = 'Loading your class…';
+    joined.hidden = true;
+    join.hidden = true;
+    $('#leaveClassHint').textContent = '';
+    $('#joinClassHint').textContent = '';
+    const out = await ACCOUNT.myClass();
+    if (!out.ok) {
+      hint.textContent = out.error;
+      return;
+    }
+    if (out.cls) {
+      hint.textContent = '';
+      joined.hidden = false;
+      join.hidden = true;
+      $('#myClassInfo').textContent = 'Class: ' + out.cls.className + ' · Teacher: @' + out.cls.teacherUsername;
+    } else {
+      hint.textContent = 'You are not in a class yet. Type the code from your teacher to join.';
+      joined.hidden = true;
+      join.hidden = false;
+    }
+  }
+
+  async function joinClassFromAccount() {
+    const input = $('#classCodeInput');
+    const hint = $('#joinClassHint');
+    const code = input.value.trim();
+    if (!code) { hint.textContent = 'Type the class code first.'; return; }
+    const btn = $('#joinClassBtn');
+    btn.disabled = true;
+    hint.textContent = 'Joining…';
+    const out = await ACCOUNT.joinClass(code);
+    btn.disabled = false;
+    if (!out.ok) { hint.textContent = out.error; return; }
+    input.value = '';
+    await loadMyClassBox();
+    $('#myClassHint').textContent = 'You joined ' + out.className + '.';
+  }
+
+  async function leaveClassFromAccount() {
+    const hint = $('#leaveClassHint');
+    if (!window.confirm('Leave your class? You can join again with the class code.')) return;
+    const btn = $('#leaveClassBtn');
+    btn.disabled = true;
+    hint.textContent = 'Leaving…';
+    const out = await ACCOUNT.leaveClass();
+    btn.disabled = false;
+    if (!out.ok) { hint.textContent = out.error; return; }
+    await loadMyClassBox();
+    $('#myClassHint').textContent = 'You left the class.';
   }
 
   /* ---------------- small helpers ---------------- */
@@ -1033,6 +1096,11 @@
     $('#nameBtn').addEventListener('click', saveName);
     $('#passBtn').addEventListener('click', savePassword);
     $('#importBtn').addEventListener('click', doImport);
+    $('#joinClassBtn').addEventListener('click', joinClassFromAccount);
+    $('#leaveClassBtn').addEventListener('click', leaveClassFromAccount);
+    $('#classCodeInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); joinClassFromAccount(); }
+    });
 
     /* plan, parent gate and printable report */
     $('#planLockBtn').addEventListener('click', function () {
@@ -1072,6 +1140,10 @@
       ACCOUNT.ensureFresh().then(function () {
         return ACCOUNT.loadProfile();
       }).then(function () {
+        if (isTeacherUser(ACCOUNT.user())) {
+          window.location.href = 'class.html';
+          return new Promise(function () {});
+        }
         return ACCOUNT.flush();
       }).then(function () {
         if (typeof PLAN_UI !== 'undefined') return PLAN_UI.refresh();

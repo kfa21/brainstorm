@@ -68,6 +68,7 @@
           <button class="textlink" id="guestBtn" type="button">Play without an account</button>
         </p>
         <p class="tinyfoot">No email needed. A username and a password are enough.</p>
+        <p class="tinyfoot">Teacher or centre? Make a normal account, then ask the site owner for a licence. <a class="textlink" href="classroom.html">Classroom plan →</a></p>
         <p class="tinyfoot">By making an account you agree to the <a class="textlink" href="terms.html">Terms of Use</a> and the <a class="textlink" href="privacy.html">Privacy Notice</a>.</p>
       </div>
 
@@ -226,6 +227,23 @@
           <input id="newPass2" class="nameinput" type="password" autocomplete="new-password" maxlength="72" />
           <p class="hintline" id="passHint"></p>
           <button class="bigbtn" id="passBtn" type="button">Save new password</button>
+        </div>
+
+        <div class="accblock" id="myClassBlock">
+          <h3>My class</h3>
+          <p class="hintline" id="myClassHint"></p>
+          <div id="myClassJoined" hidden>
+            <p class="histwho" id="myClassInfo"></p>
+            <button class="bigbtn danger" id="leaveClassBtn" type="button">Leave class</button>
+            <p class="hintline" id="leaveClassHint"></p>
+          </div>
+          <div id="myClassJoin" hidden>
+            <label class="label" for="classCodeInput">Class code</label>
+            <input id="classCodeInput" class="nameinput" type="text" maxlength="12" autocomplete="off"
+                   autocapitalize="characters" spellcheck="false" placeholder="For example: BS-4K7Q" />
+            <p class="hintline" id="joinClassHint"></p>
+            <button class="bigbtn" id="joinClassBtn" type="button">Join class</button>
+          </div>
         </div>
 
         <div class="accblock" id="adminBlock" hidden>

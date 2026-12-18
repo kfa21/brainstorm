@@ -1,0 +1,51 @@
+/* =========================================================
+   Brain Storm teacher class page (class.html)
+   Uses the same cards, tiles and table styles as admin.css.
+   ========================================================= */
+button.pill{ font-family:inherit; border:none; cursor:pointer; }
+
+.classhead{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; max-width:1000px; margin:0 auto 14px; text-align:left; }
+.classhead h1{ font-size:1.6rem; letter-spacing:-.4px; margin:0; }
+.classhead-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+.classhead-btns .bigbtn{ margin:0; padding:10px 14px; font-size:.88rem; }
+
+.classsql{
+  max-width:1000px; margin:0 auto 16px; text-align:left; background:#fff7ed; color:#9a3412;
+  border:2px solid #fed7aa; border-radius:16px; padding:14px 16px; font-weight:700; line-height:1.45;
+}
+.classsql[hidden]{ display:none; }
+
+.class-createcard,
+.class-codecard{ max-width:1000px; margin:0 auto 16px; text-align:left; padding:18px 16px; }
+.class-createcard h2{ font-size:1.15rem; letter-spacing:-.2px; margin:0 0 8px; }
+.class-createcard .bigbtn{ margin-top:4px; }
+.classempty{ max-width:1000px; margin:0 auto 16px; text-align:center; color:var(--muted); font-weight:600; }
+
+.classpickerrow{ display:grid; gap:4px; margin-bottom:12px; }
+.classpickerrow .nameinput{ margin-bottom:0; font-size:1rem; padding:11px 14px; }
+.classcodelabel{ font-size:.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin:0 0 6px; }
+.classcoderow{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.classcode{
+  font-size:2rem; font-weight:700; letter-spacing:3px; color:var(--brand);
+  background:#faf7ff; border:3px dashed #ddd0ff; border-radius:16px; padding:6px 18px;
+  font-variant-numeric:tabular-nums;
+}
+.classcodetip{ font-size:.86rem; color:#4b3a78; line-height:1.45; margin:10px 0 0; font-weight:600; }
+
+.licencenote{
+  margin:12px 0 0; padding:11px 14px; border-radius:14px; line-height:1.45; font-size:.86rem;
+  background:#fff7ed; color:#9a3412; border:2px solid #fed7aa; font-weight:600;
+}
+.licencenote.is-licensed{ background:#ecfdf5; color:#047857; border-color:#a7f3d0; }
+.licencenote[hidden]{ display:none; }
+
+.classtiles{ grid-template-columns:repeat(4,1fr); }
+.classlisthead{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.classlisthead h2{ font-size:1.15rem; letter-spacing:-.2px; margin:0 0 4px; }
+.classlisthead .bigbtn{ margin:0; padding:10px 14px; font-size:.88rem; }
+.classkidtable{ min-width:900px; }
+
+@media (max-width:700px){
+  .classtiles{ grid-template-columns:repeat(2,1fr); }
+  .classcode{ font-size:1.6rem; }
+}

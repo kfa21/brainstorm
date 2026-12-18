@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Brain Storm 🧠 — 13 brain games, Brain Storm Junior & Pro IQ tests</title>
+<title>Brain Storm 🧠 — Fun brain games for kids who love a challenge</title>
+<meta name="description" content="Fun brain games for kids who love a challenge" />
 <meta name="theme-color" content="#4C1D95" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -63,7 +64,7 @@
 
       <div class="hero">
         <h1>Play. Think. Level&nbsp;up. 🚀</h1>
-        <p>13 quick brain games made for young geniuses. Every correct answer earns XP and stars — how far up the brain ranks can you climb?</p>
+        <p>Fun brain games for kids who love a challenge</p>
         <div class="rankwrap">
           <div class="rankbar"><span id="rankBar"></span></div>
           <div class="ranklabel" id="rankNext">0 XP to Sharp Thinker</div>
@@ -84,6 +85,14 @@
           <span class="iqsub">Adult IQ Test (18+) · 25 harder questions, 5 topics, 25 minutes.</span>
         </span>
         <span class="iqgo">Start →</span>
+      </a>
+      <a class="iqbanner classroom" href="classroom.html">
+        <span class="iqicon">🏫</span>
+        <span class="iqtext">
+          <span class="iqtitle">Classroom plan for centres &amp; schools</span>
+          <span class="iqsub">One class up to 30 kids · class dashboard, CSV export and printable reports.</span>
+        </span>
+        <span class="iqgo">See plan →</span>
       </a>
 
       <div class="grid" id="gameGrid"></div>
@@ -110,12 +119,10 @@
       <div class="resultcard">
         <div class="resemoji" id="resEmoji">🏆</div>
         <h2 id="resTitle">Round complete!</h2>
-        <div class="stars" id="resStars">☆☆☆</div>
         <p class="resmsg" id="resMsg"></p>
-        <div class="resgrid">
-          <div class="resbox"><span id="resScore">0</span><small id="resScoreLabel">level score</small></div>
-          <div class="resbox"><span id="resXp">+0</span><small id="resXpLabel">XP earned</small></div>
-          <div class="resbox"><span id="resBest">0%</span><small id="resBestLabel">progress</small></div>
+        <div class="resgrid two">
+          <div class="resbox"><span id="resRight">0</span><small>right</small></div>
+          <div class="resbox"><span id="resWrong">0</span><small>wrong</small></div>
         </div>
         <div class="resbtns">
           <button class="bigbtn primary" id="nextLevelBtn" hidden>Go to level 2 →</button>

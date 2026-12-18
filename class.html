@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My class — Brain Storm</title>
+<meta name="theme-color" content="#4C1D95" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="account.css" />
+<link rel="stylesheet" href="admin.css" />
+<link rel="stylesheet" href="class.css" />
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="index.html">🧠 Brain&nbsp;Storm</a>
+    <div class="statbar">
+      <span class="pill" id="classWho" hidden></span>
+      <button class="pill navlink" id="classSignOut" type="button" hidden>Sign out</button>
+      <a class="pill navlink" href="classroom.html">Classroom plan</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= SIGN IN / GATE ================= -->
+    <section id="classGate">
+      <div class="resultcard admin-gate">
+        <h1>My class</h1>
+        <p class="hintline" id="gateText">Sign in with your teacher or centre account.</p>
+        <form id="classSignForm" novalidate>
+          <label class="label" for="classUsername">Username</label>
+          <input id="classUsername" class="nameinput" type="text" autocomplete="username"
+                 autocapitalize="none" spellcheck="false" maxlength="20" />
+          <label class="label" for="classPassword">Password</label>
+          <input id="classPassword" class="nameinput" type="password" autocomplete="current-password" maxlength="72" />
+          <p class="hintline" id="classAuthHint"></p>
+          <button class="bigbtn primary" id="classSignBtn" type="submit">Sign in</button>
+        </form>
+        <div id="classGateSignOutRow" hidden>
+          <button class="bigbtn" id="classGateSignOut" type="button">Sign out</button>
+        </div>
+        <p class="tinyfoot">Teacher or centre? Make a normal account, then ask the site owner for a licence.</p>
+        <p class="tinyfoot"><a class="textlink" href="iq.html">Make a teacher account</a> · <a class="textlink" href="classroom.html">Classroom plan</a> · <a class="textlink" href="privacy.html">Privacy</a></p>
+      </div>
+    </section>
+
+    <!-- ================= TEACHER CLASS PAGE ================= -->
+    <section id="classPanel" hidden>
+      <div class="classhead">
+        <div>
+          <h1 id="className">My class</h1>
+          <p class="hintline">Your class, class code and kids. No chat and no contact details.</p>
+        </div>
+        <div class="classhead-btns">
+          <button class="bigbtn" id="classRefresh" type="button">Refresh ↻</button>
+        </div>
+      </div>
+
+      <p class="classsql" id="classSqlNote" hidden></p>
+
+      <div class="resultcard class-createcard" id="createCard">
+        <h2>Make a new class</h2>
+        <label class="label" for="newClassName">Class name</label>
+        <input id="newClassName" class="nameinput" type="text" maxlength="60" autocomplete="off"
+               placeholder="For example: Tuesday Maths Group 4" />
+        <p class="hintline" id="createHint"></p>
+        <button class="bigbtn primary" id="createClassBtn" type="button">Make class</button>
+      </div>
+
+      <p class="classempty" id="noClassesNote" hidden>No class yet. Make your first class above, then give the code to your kids.</p>
+
+      <div id="classView" hidden>
+        <div class="resultcard class-codecard">
+          <div class="classpickerrow">
+            <label class="label" for="classSelect">Choose a class</label>
+            <select id="classSelect" class="nameinput"></select>
+          </div>
+          <p class="classcodelabel">Class code</p>
+          <div class="classcoderow">
+            <span class="classcode" id="classCode">BS-0000</span>
+            <button class="bigbtn primary" id="copyCodeBtn" type="button">Copy code</button>
+          </div>
+          <p class="classcodetip" id="copyHint">Give this code to your kids. They sign in, open Account and type it in the My class box.</p>
+          <p class="licencenote" id="licenceNote" hidden></p>
+        </div>
+
+        <div class="tiles classtiles">
+          <div class="tile"><span id="tileKids">–</span><small>Kids joined</small></div>
+          <div class="tile"><span id="tileActive">–</span><small>Active today</small></div>
+          <div class="tile"><span id="tileCheckins">–</span><small>Check-ins today</small></div>
+          <div class="tile"><span id="tilePlayed">–</span><small>Games or tests today</small></div>
+        </div>
+
+        <div class="resultcard admin-listcard">
+          <div class="classlisthead">
+            <div>
+              <h2>Kids in this class</h2>
+              <p class="hintline" id="kidsHint"></p>
+            </div>
+            <button class="bigbtn" id="classCsv" type="button">Export CSV ⬇️</button>
+          </div>
+          <div class="tablewrap">
+            <table class="kidtable classkidtable" id="classKidsTable">
+              <thead>
+                <tr>
+                  <th>Name and username</th>
+                  <th>Plan</th>
+                  <th>Overall score</th>
+                  <th>Points today</th>
+                  <th>Checked in today</th>
+                  <th>Last activity</th>
+                  <th>Best Kids IQ</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="classKidsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="kidresults" id="classKidResults" hidden>
+            <button class="textlink" id="classKidBack" type="button">← Back to the class list</button>
+            <p class="kidtitle" id="classKidResultsName"></p>
+            <p class="hintline" id="classKidResultsHint"></p>
+            <div class="tablewrap">
+              <table class="kidtable">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Test</th>
+                    <th>Score</th>
+                    <th>IQ</th>
+                    <th>Band</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody id="classKidResultsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sitefooter">
+    <a href="classroom.html">Classroom plan</a> · <a href="privacy.html">Privacy Notice</a> · <a href="terms.html">Terms of Use</a>
+  </footer>
+</div>
+
+<script src="account.js"></script>
+<script src="class.js"></script>
+</body>
+</html>
