@@ -7,6 +7,7 @@ const core = require(path.join(__dirname, '..', 'iq-core.js'));
 const { IQ_BANK } = require(path.join(__dirname, '..', 'iq-bank.js'));
 const { iqScale } = require(path.join(__dirname, '..', 'iq-scale.js'));
 const POINTS = require(path.join(__dirname, '..', 'points.js'));
+const PLAN = require(path.join(__dirname, '..', 'plan.js'));
 const { IQ_ADULT_BANK, iqAdultBand } = require(path.join(__dirname, '..', 'adult-bank.js'));
 
 let fails = 0;
@@ -84,6 +85,52 @@ function rngFrom(seed) {
 }
 
 for (let seed = 1; seed <= 300; seed++) testDeal(rngFrom(seed));
+
+/* short free-plan test: 10 questions, 2 from each of the 5 topics */
+for (let seed = 1; seed <= 50; seed++) {
+  const shortDealt = core.iqDealShort(IQ_BANK, rngFrom(seed));
+  eq(shortDealt.length, 10, 'short deal gives 10 questions');
+  const shortPer = {};
+  const shortSeen = new Set();
+  shortDealt.forEach(q => {
+    shortPer[q.cat] = (shortPer[q.cat] || 0) + 1;
+    ok(!shortSeen.has(q.id), 'no repeated short question');
+    shortSeen.add(q.id);
+  });
+  core.IQ_CATS.forEach(c => eq(shortPer[c.id] || 0, 2, 'short: two questions from ' + c.id));
+}
+eq(core.IQ_SHORT_TEST, 10, 'short test size is 10');
+eq(core.IQ_SHORT_MINUTES, 10, 'short test minutes is 10');
+
+/* ---------- plan rules ---------- */
+eq(PLAN.TRIAL_DAYS, 7, 'plan: trial is 7 days');
+eq(PLAN.UNLOCK_PRICE_USD, 9, 'plan: unlock is USD 9');
+eq(PLAN.priceText(), '$9', 'plan: price text');
+const t0 = new Date('2026-12-01T12:00:00Z');
+const end = PLAN.trialEndsAt(t0.toISOString());
+eq(end.toISOString(), '2026-12-08T12:00:00.000Z', 'plan: trial ends 7 days after sign-up');
+eq(PLAN.daysLeft(end, t0), 7, 'plan: 7 days left at sign-up');
+eq(PLAN.daysLeft(end, new Date('2026-12-07T13:00:00Z')), 1, 'plan: 1 day left near the end');
+eq(PLAN.daysLeft(end, new Date('2026-12-09T00:00:00Z')), 0, 'plan: 0 days left after the trial');
+const trial = PLAN.normalize({ plan: 'trial', trial_ends_at: end.toISOString(), unlocked_at: null }, t0);
+eq(trial.full, true, 'plan: trial is full access');
+eq(trial.adultTest, true, 'plan: trial opens adult test');
+eq(trial.printableReport, true, 'plan: trial opens printable report');
+eq(trial.kidQuestions, 25, 'plan: trial has 25 kid questions');
+const free = PLAN.normalize({ plan: 'free', trial_ends_at: end.toISOString(), unlocked_at: null }, new Date('2026-12-10T00:00:00Z'));
+eq(free.full, false, 'plan: free is limited');
+eq(free.kidQuestions, 10, 'plan: free kid test is 10 questions');
+eq(free.kidTestsPerDay, 1, 'plan: free limit is 1 test a day');
+eq(free.topicReport, false, 'plan: free has no topic report');
+eq(free.adultTest, false, 'plan: free locks adult test');
+eq(free.printableReport, false, 'plan: free has no printable report');
+eq(free.historyLimit, 3, 'plan: free history shows 3 results');
+const unlocked = PLAN.normalize({ plan: 'unlocked', trial_ends_at: end.toISOString(), unlocked_at: '2026-12-03T00:00:00Z' });
+eq(unlocked.full, true, 'plan: unlocked is full access');
+eq(unlocked.historyLimit, null, 'plan: unlocked has full history');
+eq(unlocked.plan, 'unlocked', 'plan: unlocked name');
+eq(PLAN.fromCreatedAt(t0.toISOString(), t0).plan, 'trial', 'plan: fallback uses created_at for trial');
+eq(PLAN.fromCreatedAt(t0.toISOString(), new Date('2026-12-10T00:00:00Z')).plan, 'free', 'plan: fallback uses created_at for free');
 
 /* two tests differ */
 const a = core.iqDeal(IQ_BANK, rngFrom(7)).map(q => q.q).join('|');

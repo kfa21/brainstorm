@@ -37,6 +37,10 @@
   let authTab = 'in';         // 'in' or 'up'
   let adminTarget = null;
   let adultMode = false;      // false = kids test, true = adult test (18+)
+  let testsToday = 0;         // free plan: Kids tests finished today (device date)
+  let testMinutes = IQ_MINUTES;
+  let lastHistoryRows = [];
+  let lastHistoryLocal = false;
 
   /* ---------------- helpers ---------------- */
   function show(id) {
@@ -63,6 +67,33 @@
     const r = s % 60;
     if (m === 0) return r + 's';
     return m + 'm ' + (r < 10 ? '0' : '') + r + 's';
+  }
+  function planNow() {
+    if (typeof PLAN_UI !== 'undefined') return PLAN_UI.current();
+    const u = ACCOUNT.user();
+    return u ? PLAN.fromCreatedAt(u.created_at) : PLAN.normalize({ plan: 'free' });
+  }
+  function guestTestsToday() {
+    const today = POINTS.todayStr(new Date());
+    return store.results.filter(function (r) {
+      const d = new Date(r.date);
+      return r.mode !== 'adult' && !isNaN(d.getTime()) && POINTS.todayStr(d) === today;
+    }).length;
+  }
+  function freeTestsUsed() {
+    const u = ACCOUNT.user();
+    return u ? testsToday : guestTestsToday();
+  }
+  async function refreshTestsToday() {
+    const u = ACCOUNT.user();
+    if (!u) { testsToday = 0; return; }
+    const out = await ACCOUNT.listResults();
+    if (!out.ok) return;
+    const today = POINTS.todayStr(new Date());
+    testsToday = out.rows.filter(function (r) {
+      const d = new Date(r.taken_at);
+      return !isNaN(d.getTime()) && POINTS.todayStr(d) === today;
+    }).length;
   }
 
   /* ---------------- test mode: kids or adults 18+ ---------------- */
@@ -115,6 +146,74 @@
         window.history.replaceState(null, '', url.toString());
       } catch (e) { /* old browser or file url */ }
     }
+    applyPlan();
+  }
+
+  /* ---------------- plan rules on the page ---------------- */
+  function applyPlan() {
+    const p = planNow();
+    const u = ACCOUNT.user();
+    const lockedAdult = adultMode && !p.adultTest;
+    const isFreeKid = !adultMode && !p.full;
+    const used = freeTestsUsed();
+    const limitReached = isFreeKid && used >= PLAN.FREE.kidTestsPerDay;
+
+    const lock = $('#planLockCard');
+    if (lock) {
+      lock.hidden = !lockedAdult;
+      if (lockedAdult) {
+        const guest = !u;
+        $('#planLockTitle').textContent = guest ? 'Brain Storm Pro needs an account' : 'Brain Storm Pro is locked';
+        $('#planLockText').textContent = guest
+          ? 'Sign in or make an account to start a 7-day free trial. After the trial, the adult test is part of the unlocked plan.'
+          : 'The adult test is part of the unlocked plan. Unlock once for $9 forever, or start a new account for a 7-day free trial.';
+        $('#planLockBtn').textContent = guest ? 'Sign in / Create account' : ('Unlock · ' + PLAN.priceText());
+        $('#planLockBtn').dataset.guest = guest ? '1' : '';
+      }
+    }
+
+    const member = $('#memberCard');
+    if (member && u && guestMode === false) member.hidden = lockedAdult;
+    const guest = $('#guestCard');
+    if (guest && guestMode && !u) guest.hidden = lockedAdult;
+
+    if (u && !lockedAdult) {
+      const startBtn = $('#startBtn');
+      const hint = $('#planHint');
+      const fullQuestions = adultMode ? 25 : p.kidQuestions;
+      if ($('#questionsLine')) $('#questionsLine').textContent = fullQuestions + ' questions';
+      if ($('#topicsLine')) {
+        $('#topicsLine').textContent = (!adultMode && !p.topicReport)
+          ? ', 2 from each of the 5 topics. No topic report.'
+          : ', 5 from each of the 5 topics.';
+      }
+      if ($('#minutesLine')) $('#minutesLine').textContent = (adultMode ? IQ_MINUTES : p.kidMinutes) + ' minutes';
+      if (startBtn) {
+        startBtn.disabled = limitReached;
+        startBtn.textContent = limitReached ? 'Come back tomorrow' : 'Start the test 🚀';
+      }
+      if (hint) {
+        hint.hidden = !limitReached;
+        hint.textContent = limitReached
+          ? 'Free plan: 1 Brain Storm Junior test per day. Unlock for more tests today, or come back tomorrow.'
+          : '';
+      }
+    }
+    if (guestMode && !u) {
+      const guestQ = $('#questionsLineGuest');
+      if (guestQ) guestQ.textContent = (adultMode ? 25 : p.kidQuestions) + ' questions';
+      if ($('#topicsLineGuest')) {
+        $('#topicsLineGuest').textContent = (!adultMode && !p.topicReport)
+          ? ', 2 from each of the 5 topics. No topic report.'
+          : ', 5 from each of the 5 topics.';
+      }
+      if ($('#minutesLineGuest')) $('#minutesLineGuest').textContent = (adultMode ? IQ_MINUTES : p.kidMinutes) + ' minutes';
+    }
+
+    if ($('#quiz').hidden) {
+      const pill = $('#timerPill');
+      if (pill) pill.textContent = '⏱ ' + iqClockText((adultMode ? IQ_MINUTES : p.kidMinutes) * 60);
+    }
   }
 
   /* ---------------- which start card ---------------- */
@@ -135,6 +234,7 @@
     if (guestMode && !signedIn) {
       $('#guestNameInput').value = $('#guestNameInput').value || store.name || '';
     }
+    applyPlan();
   }
 
   /* ---------------- sign in / sign up form ---------------- */
@@ -190,6 +290,8 @@
     await ACCOUNT.ensureFresh();
     await ACCOUNT.loadProfile();
     await ACCOUNT.flush();
+    if (typeof PLAN_UI !== 'undefined') await PLAN_UI.refresh();
+    await refreshTestsToday();
     rememberUsername();
     refreshChrome();
     show('start');
@@ -209,6 +311,8 @@
     await ACCOUNT.signOut();
     guestMode = false;
     adminTarget = null;
+    testsToday = 0;
+    if (typeof PLAN_UI !== 'undefined') await PLAN_UI.refresh();
     refreshChrome();
     setAuthHint('');
     show('start');
@@ -217,6 +321,23 @@
   /* ---------------- start the test ---------------- */
   function startTest(nameFromGuest) {
     const u = ACCOUNT.user();
+    const plan = planNow();
+    if (adultMode && !plan.adultTest) {
+      if (typeof PLAN_UI !== 'undefined') PLAN_UI.openGate();
+      return;
+    }
+    if (!adultMode && !plan.full && freeTestsUsed() >= PLAN.FREE.kidTestsPerDay) {
+      const msg = 'Free plan: 1 Brain Storm Junior test per day. Unlock for more tests today, or come back tomorrow.';
+      if (u) {
+        const hint = $('#planHint');
+        if (hint) { hint.hidden = false; hint.textContent = msg; }
+      } else {
+        const gh = $('#guestHint');
+        if (gh) gh.textContent = msg;
+      }
+      applyPlan();
+      return;
+    }
     let name = '';
     if (u) {
       name = (u.display_name || u.username || '').trim();
@@ -237,7 +358,9 @@
     persist();
 
     const bank = (adultMode && typeof IQ_ADULT_BANK !== 'undefined') ? IQ_ADULT_BANK : IQ_BANK;
-    dealt = iqDeal(bank);
+    const shortKid = !adultMode && !plan.full;
+    dealt = shortKid ? iqDealShort(bank) : iqDeal(bank);
+    testMinutes = adultMode ? IQ_MINUTES : (shortKid ? IQ_SHORT_MINUTES : IQ_MINUTES);
     answers = dealt.map(function () { return null; });
     idx = 0;
     finished = false;
@@ -249,7 +372,7 @@
 
   /* ---------------- countdown ---------------- */
   function startTimer() {
-    endsAt = Date.now() + IQ_MINUTES * 60000;
+    endsAt = Date.now() + testMinutes * 60000;
     paintTimer();
     if (tickId) clearInterval(tickId);
     tickId = setInterval(paintTimer, 500);
@@ -347,7 +470,8 @@
       taken_at: rec.date || new Date().toISOString(),
       seconds: Math.round((Number(rec.ms) || 0) / 1000),
       band: band.name,
-      topics: topics
+      topics: topics,
+      mode: rec.mode === 'adult' ? 'adult' : 'kid'
     };
   }
 
@@ -358,8 +482,8 @@
 
     const now = Date.now();
     const takenMs = timeUp
-      ? IQ_MINUTES * 60000
-      : Math.min(now - startedAt, IQ_MINUTES * 60000);
+      ? testMinutes * 60000
+      : Math.min(now - startedAt, testMinutes * 60000);
 
     const res = iqScore(dealt, answers);
     const band = bandFor(res.score, res.total, adultMode);
@@ -399,6 +523,8 @@
       if (out.ok) {
         note.dataset.state = 'good';
         note.textContent = 'Saved to your account. It will show on any device.';
+        testsToday++;
+        applyPlan();
         const pts = POINTS.forIq(res.score, res.total);
         ACCOUNT.addPoints('iq', pts, POINTS.todayStr(new Date())).then(function (p) {
           if (pointsNote) {
@@ -407,6 +533,9 @@
               : '';
           }
         });
+      } else if (out.limit) {
+        note.dataset.state = '';
+        note.textContent = 'Free plan limit reached. This result stays on this device. Come back tomorrow or unlock.';
       } else {
         note.dataset.state = '';
         note.textContent = 'Saved on this device. It will go to your account when the internet is back.';
@@ -415,6 +544,7 @@
   }
 
   function renderFinish(rec, band, res, timeUp) {
+    const plan = planNow();
     $('#finishEmoji').textContent = band.emoji;
     $('#finishScore').innerHTML = 'IQ ' + iqScale(res.score, res.total) +
       ' <small>(' + res.score + '/' + res.total + ')</small>';
@@ -426,16 +556,27 @@
 
     const rows = $('#finishCats');
     rows.innerHTML = '';
-    res.byCat.forEach(function (c) {
-      const row = document.createElement('div');
-      row.className = 'catrow';
-      const pct = c.total ? Math.round(c.got / c.total * 100) : 0;
-      row.innerHTML =
-        '<span class="catname">' + c.emoji + ' ' + c.name + '</span>' +
-        '<span class="catbar"><span style="width:' + pct + '%; background:' + c.color + '"></span></span>' +
-        '<span class="catscore">' + c.got + '/' + c.total + '</span>';
-      rows.appendChild(row);
-    });
+    rows.hidden = !plan.topicReport;
+    if (plan.topicReport) {
+      res.byCat.forEach(function (c) {
+        const row = document.createElement('div');
+        row.className = 'catrow';
+        const pct = c.total ? Math.round(c.got / c.total * 100) : 0;
+        row.innerHTML =
+          '<span class="catname">' + c.emoji + ' ' + c.name + '</span>' +
+          '<span class="catbar"><span style="width:' + pct + '%; background:' + c.color + '"></span></span>' +
+          '<span class="catscore">' + c.got + '/' + c.total + '</span>';
+        rows.appendChild(row);
+      });
+    }
+    const planNote = $('#finishPlanNote');
+    if (planNote) {
+      planNote.textContent = plan.topicReport
+        ? ''
+        : 'This is the free short test (10 questions, no topic report). Unlock for the full 25-question test with topic results.';
+    }
+    const reports = $('#finishReports');
+    if (reports) reports.hidden = !plan.printableReport;
   }
 
   /* ---------------- my results: account ---------------- */
@@ -476,42 +617,60 @@
     }
 
     const rows = res.rows.slice().sort(function (a, b) { return new Date(b.taken_at) - new Date(a.taken_at); });
+    lastHistoryRows = rows;
+    lastHistoryLocal = false;
+    const plan = planNow();
+    updateReportControls();
     if (rows.length === 0) {
       body.innerHTML = '<p class="empty">No finished test yet. Take the test once and your result will show here.</p>';
       setStats(null, 0, '');
       return;
     }
-    let best = rows[0];
-    rows.forEach(function (r) { if (Number(r.score) > Number(best.score)) best = r; });
-    setStats('IQ ' + iqScale(best.score, best.total), rows.length, dateText(rows[0].taken_at));
+    const limit = plan.historyLimit;
+    const shown = limit ? rows.slice(0, limit) : rows;
+    let best = shown[0];
+    shown.forEach(function (r) { if (Number(r.iq_score) > Number(best.iq_score)) best = r; });
+    setStats('IQ ' + iqScale(best.score, best.total), shown.length, dateText(shown[0].taken_at));
     body.innerHTML = '';
-    rows.slice(0, 10).forEach(function (r) {
-      body.appendChild(historyRow(r.score, r.total, dateText(r.taken_at), secsText(r.seconds), r.band, r.iq_score));
+    shown.forEach(function (r) {
+      body.appendChild(historyRow(r.score, r.total, dateText(r.taken_at), secsText(r.seconds), r.band, r.iq_score, r.mode === 'adult'));
     });
-    if (rows.length > 10) {
+    if (rows.length > shown.length) {
       const more = document.createElement('p');
       more.className = 'empty';
-      more.textContent = 'Showing the last 10 tests.';
+      more.textContent = 'The free plan shows only the last ' + limit + ' results. Unlock for full history.';
       body.appendChild(more);
     }
   }
 
   /* ---------------- my results: guest (this device) ---------------- */
   function renderLocalRows(body, rows) {
+    lastHistoryLocal = true;
+    lastHistoryRows = rows;
+    updateReportControls();
     if (rows.length === 0) {
       body.innerHTML = '<p class="empty">No finished test yet. Take the test once and your result will show here.</p>';
       setStats(null, 0, '');
       return;
     }
-    let best = rows[0];
-    rows.forEach(function (r) { if (r.score > best.score) best = r; });
-    setStats('IQ ' + iqScale(best.score, best.total), rows.length, dateText(rows[0].date));
+    const plan = planNow();
+    const limit = plan.historyLimit;
+    const shown = limit ? rows.slice(0, limit) : rows;
+    let best = shown[0];
+    shown.forEach(function (r) { if (Number(r.score) / (Number(r.total) || 25) > Number(best.score) / (Number(best.total) || 25)) best = r; });
+    setStats('IQ ' + iqScale(best.score, best.total), shown.length, dateText(shown[0].date));
     body.innerHTML = '';
-    rows.slice(0, 10).forEach(function (r) {
+    shown.forEach(function (r) {
       const isAdult = r.mode === 'adult';
       const band = bandFor(r.score, r.total, isAdult);
       body.appendChild(historyRow(r.score, r.total, dateText(r.date), iqTakenText(r.ms), band.name, null, isAdult));
     });
+    if (rows.length > shown.length) {
+      const more = document.createElement('p');
+      more.className = 'empty';
+      more.textContent = 'The free plan shows only the last ' + limit + ' results. Unlock for full history.';
+      body.appendChild(more);
+    }
   }
 
   function renderGuestHistory() {
@@ -608,6 +767,124 @@
       : 'Some old results are still on this device only. They go up when the internet is back.';
   }
 
+  /* ---------------- printable report and certificate ---------------- */
+  function updateReportControls() {
+    const plan = planNow();
+    const canPrint = !!plan.printableReport && !plan.guest;
+    const fr = $('#finishReports');
+    if (fr) fr.hidden = !canPrint;
+    const hr = $('#historyReports');
+    if (hr) hr.hidden = !canPrint;
+    const note = $('#historyPlanNote');
+    if (note) {
+      note.hidden = canPrint;
+      note.textContent = canPrint ? '' : 'Printable progress report and certificate are in the unlocked plan.';
+    }
+  }
+
+  function printRowsFromAccount(rows) {
+    return rows.map(function (r) {
+      const adult = r.mode === 'adult';
+      const total = Number(r.total) || 25;
+      const score = Number(r.score) || 0;
+      const iq = (r.iq_score === null || r.iq_score === undefined) ? iqScale(score, total) : Number(r.iq_score);
+      const band = r.band || bandFor(score, total, adult).name;
+      return {
+        when: r.taken_at, adult: adult, total: total, score: score, iq: iq, band: band,
+        seconds: Number(r.seconds) || 0, topics: r.topics || {}
+      };
+    }).sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
+  }
+
+  function printRowsFromLocal(rows) {
+    return rows.map(function (r) {
+      const adult = r.mode === 'adult';
+      const total = Number(r.total) || 25;
+      const score = Number(r.score) || 0;
+      const topics = {};
+      (r.byCat || []).forEach(function (c) { topics[c.id] = Number(c.got) || 0; });
+      return {
+        when: r.date, adult: adult, total: total, score: score,
+        iq: iqScale(score, total), band: bandFor(score, total, adult).name,
+        seconds: Math.round((Number(r.ms) || 0) / 1000), topics: topics
+      };
+    }).sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
+  }
+
+  function printHtml(kind, name, rows) {
+    const plan = planNow();
+    const stamp = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    let best = rows[0];
+    rows.forEach(function (r) { if (Number(r.iq) > Number(best.iq)) best = r; });
+    if (kind === 'cert') {
+      return '<div class="printsheet"><div class="cert">' +
+        '<p class="cert-kicker">Brain Storm</p>' +
+        '<h1>Certificate of Achievement</h1>' +
+        '<p>This certificate is given to</p>' +
+        '<div class="cert-name">' + esc(name) + '</div>' +
+        '<p class="cert-score">Best IQ score: ' + esc(best.iq) + ' (' + esc(best.score) + '/' + esc(best.total) + ')</p>' +
+        '<p>Tests completed: ' + rows.length + ' · ' + esc(stamp) + '</p>' +
+        '<p>Plan: ' + (plan.plan === 'unlocked' ? 'Unlocked' : 'Free trial') + '</p>' +
+        '<div class="cert-sign">Farhan Kazi · Brain Storm</div>' +
+        '<p style="font-size:11px;color:#64748b">This score is an estimate for fun and practice. It is not a clinical IQ test.</p>' +
+      '</div></div>';
+    }
+    let table = '<table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th>IQ</th><th>Band</th><th>Time</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      const d = new Date(r.when);
+      const when = isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      table += '<tr><td>' + esc(when) + '</td><td>' + (r.adult ? 'Pro (18+)' : 'Junior') + ' · ' + esc(r.total) + ' Q</td>' +
+        '<td>' + esc(r.score) + '/' + esc(r.total) + '</td><td>' + esc(r.iq) + '</td><td>' + esc(r.band) + '</td><td>' + esc(secsText(r.seconds)) + '</td></tr>';
+    });
+    table += '</tbody></table>';
+    let topicHtml = '';
+    const latest = rows[0];
+    if (latest && latest.topics && typeof latest.topics === 'object') {
+      const keys = Object.keys(latest.topics);
+      if (keys.length > 0) {
+        topicHtml = '<h2>Latest test topics</h2><table><thead><tr><th>Topic</th><th>Right</th></tr></thead><tbody>';
+        IQ_CATS.forEach(function (c) {
+          if (Object.prototype.hasOwnProperty.call(latest.topics, c.id)) {
+            topicHtml += '<tr><td>' + esc(c.name) + '</td><td>' + esc(latest.topics[c.id]) + ' / 5</td></tr>';
+          }
+        });
+        topicHtml += '</tbody></table>';
+      }
+    }
+    return '<div class="printsheet">' +
+      '<h1>Brain Storm Progress Report</h1>' +
+      '<p><b>Name:</b> ' + esc(name) + ' · <b>Plan:</b> ' + (plan.plan === 'unlocked' ? 'Unlocked' : 'Free trial') + ' · <b>Date:</b> ' + esc(stamp) + '</p>' +
+      '<p><b>Tests completed:</b> ' + rows.length + ' · <b>Best IQ:</b> ' + esc(best.iq) + ' · <b>Latest test:</b> ' + esc(rows[0].iq) + '</p>' +
+      '<p style="font-size:11px;color:#64748b">Practice report for fun. This IQ score is an estimate and not a clinical IQ test.</p>' +
+      table + topicHtml +
+    '</div>';
+  }
+
+  async function printDoc(kind) {
+    const plan = planNow();
+    if (!plan.printableReport || plan.guest) return;
+    const u = ACCOUNT.user();
+    let rows = [];
+    if (u) {
+      const out = await ACCOUNT.listResults();
+      if (out.ok) rows = printRowsFromAccount(out.rows);
+      else rows = printRowsFromLocal(localFor(u.display_name || u.username));
+    }
+    if (rows.length === 0) {
+      const note = $('#historyNote');
+      if (note) note.textContent = 'Take a test first, then print your report.';
+      return;
+    }
+    const name = u ? (u.display_name || u.username) : (store.name || 'Brain Storm player');
+    const area = $('#printArea');
+    if (!area) return;
+    area.innerHTML = printHtml(kind, name, rows);
+    document.body.classList.add('printing');
+    setTimeout(function () { window.print(); }, 40);
+  }
+
+  window.addEventListener('afterprint', function () { document.body.classList.remove('printing'); });
+
   /* ---------------- open screens ---------------- */
   async function openHistory() {
     const u = ACCOUNT.user();
@@ -639,95 +916,16 @@
     $('#newName').value = u.display_name || '';
     $('#nameHint').textContent = '';
     $('#passHint').textContent = '';
-    $('#delHint').textContent = '';
-    $('#delConfirm').hidden = true;
-    $('#delUsername').value = '';
     $('#newPass').value = '';
     $('#newPass2').value = '';
-    adminTarget = null;
-    $('#kidResults').hidden = true;
-    $('#kidHint').textContent = '';
     show('account');
-    if (u.is_admin) loadKidList();
   }
 
-  /* ---------------- admin: all kids ---------------- */
+  /* ---------------- small helpers ---------------- */
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  async function loadKidList() {
-    const box = $('#kidList');
-    const hint = $('#kidHint');
-    $('#kidResults').hidden = true;
-    box.hidden = false;
-    box.innerHTML = '<p class="empty">Loading kids…</p>';
-    hint.textContent = '';
-    const out = await ACCOUNT.listKids(POINTS.todayStr(new Date()));
-    if (!out.ok) {
-      box.innerHTML = '';
-      hint.textContent = out.error;
-      return;
-    }
-    if (out.kids.length === 0) {
-      box.innerHTML = '<p class="empty">No kid account yet.</p>';
-      return;
-    }
-    box.innerHTML = '';
-    out.kids.forEach(function (k) {
-      const tests = Number(k.tests) || 0;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'kidrow';
-      const iq = (k.best_iq === null || k.best_iq === undefined)
-        ? iqScale(k.best_score, k.best_total) : Number(k.best_iq);
-      const score = tests > 0
-        ? '<span class="kidscore"><b>IQ ' + iq + '</b><small>(' + k.best_score + '/' + k.best_total + ')</small></span>'
-        : '<span class="kidscore"><small>No test yet</small></span>';
-      b.innerHTML =
-        '<span class="kidmain"><b>' + esc(k.display_name || k.username) + '</b>' +
-        '<small>@' + esc(k.username) + ' · ' + tests + ' test' + (tests === 1 ? '' : 's') + '</small></span>' +
-        score +
-        '<span class="kidlast">Overall ' + (Number(k.overall_score) || 0) +
-        ' · Points today ' + (Number(k.points_today) || 0) +
-        ' · Checked in today: ' + (k.checked_in_today ? 'Yes' : 'No') + '</span>' +
-        '<span class="kidlast">' + (k.last_taken ? 'Last test: ' + dateText(k.last_taken) : 'No test yet') + '</span>';
-      b.addEventListener('click', function () { openKid(k); });
-      box.appendChild(b);
-    });
-  }
-
-  async function openKid(k) {
-    const panel = $('#kidResults');
-    const body = $('#kidResultsBody');
-    const hint = $('#kidHint');
-    $('#kidResultsName').textContent = (k.display_name || k.username) + ' (@' + k.username + ')';
-    body.innerHTML = '<p class="empty">Loading results…</p>';
-    hint.textContent = '';
-    $('#kidList').hidden = true;
-    panel.hidden = false;
-    const out = await ACCOUNT.kidResults(k.id);
-    if (!out.ok) {
-      body.innerHTML = '';
-      hint.textContent = out.error;
-      return;
-    }
-    if (out.rows.length === 0) {
-      body.innerHTML = '<p class="empty">No finished test yet.</p>';
-      return;
-    }
-    body.innerHTML = '';
-    out.rows.forEach(function (r) {
-      body.appendChild(historyRow(r.score, r.total, dateText(r.taken_at), secsText(r.seconds), r.band, r.iq_score));
-    });
-  }
-
-  function closeKid() {
-    $('#kidResults').hidden = true;
-    $('#kidList').hidden = false;
-    $('#kidHint').textContent = '';
   }
 
   /* ---------------- account actions ---------------- */
@@ -765,39 +963,6 @@
     hint.textContent = 'Your password is new. Write it down somewhere safe.';
     $('#newPass').value = '';
     $('#newPass2').value = '';
-  }
-
-  async function findKidToDelete() {
-    const hint = $('#delHint');
-    hint.textContent = 'Looking…';
-    const out = await ACCOUNT.findKid($('#delUsername').value);
-    if (!out.ok) { hint.textContent = out.error; $('#delConfirm').hidden = true; return; }
-    if (!out.kid) {
-      hint.textContent = 'No kid with that username.';
-      $('#delConfirm').hidden = true;
-      adminTarget = null;
-      return;
-    }
-    adminTarget = out.kid;
-    hint.textContent = 'Found ' + (out.kid.display_name || out.kid.username) + ' (' + out.kid.username + ').';
-    const btn = $('#delConfirm');
-    btn.hidden = false;
-    btn.textContent = 'Delete ' + out.kid.username + ' for good';
-  }
-
-  async function deleteKidNow() {
-    if (!adminTarget) return;
-    const name = adminTarget.username;
-    if (!window.confirm('Delete ' + name + ' and all of their results? This cannot be undone.')) return;
-    const hint = $('#delHint');
-    hint.textContent = 'Deleting…';
-    const out = await ACCOUNT.deleteKid(adminTarget.id);
-    if (!out.ok) { hint.textContent = out.error; return; }
-    hint.textContent = name + ' is deleted. They can sign up again with the same username.';
-    $('#delConfirm').hidden = true;
-    $('#delUsername').value = '';
-    adminTarget = null;
-    loadKidList();
   }
 
   /* ---------------- keyboard ---------------- */
@@ -867,10 +1032,23 @@
     /* account actions */
     $('#nameBtn').addEventListener('click', saveName);
     $('#passBtn').addEventListener('click', savePassword);
-    $('#delFind').addEventListener('click', findKidToDelete);
-    $('#delConfirm').addEventListener('click', deleteKidNow);
-    $('#kidBack').addEventListener('click', closeKid);
     $('#importBtn').addEventListener('click', doImport);
+
+    /* plan, parent gate and printable report */
+    $('#planLockBtn').addEventListener('click', function () {
+      if (this.dataset.guest === '1') {
+        guestMode = false;
+        refreshChrome();
+        $('#usernameInput').focus();
+        return;
+      }
+      if (typeof PLAN_UI !== 'undefined') PLAN_UI.openGate();
+    });
+    $('#printReportBtn').addEventListener('click', function () { printDoc('report'); });
+    $('#printCertBtn').addEventListener('click', function () { printDoc('cert'); });
+    $('#historyPrintReport').addEventListener('click', function () { printDoc('report'); });
+    $('#historyPrintCert').addEventListener('click', function () { printDoc('cert'); });
+    if (typeof PLAN_UI !== 'undefined') PLAN_UI.onChange(function () { applyPlan(); });
 
     document.addEventListener('keydown', keys);
 
@@ -896,6 +1074,10 @@
       }).then(function () {
         return ACCOUNT.flush();
       }).then(function () {
+        if (typeof PLAN_UI !== 'undefined') return PLAN_UI.refresh();
+      }).then(function () {
+        return refreshTestsToday();
+      }).then(function () {
         rememberUsername();
         refreshChrome();
         show('start');
@@ -904,7 +1086,11 @@
         show('start');
       });
     } else {
-      show('start');
+      if (typeof PLAN_UI !== 'undefined') {
+        PLAN_UI.refresh().then(function () { refreshChrome(); show('start'); });
+      } else {
+        show('start');
+      }
     }
   }
 

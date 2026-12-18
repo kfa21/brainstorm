@@ -14,6 +14,9 @@ const IQ_CATS = [
 const IQ_PER_CAT = 5;        // questions taken from each category
 const IQ_PER_TEST = 25;      // 5 categories x 5 questions
 const IQ_MINUTES = 25;       // whole-test countdown, in minutes
+const IQ_SHORT_PER_CAT = 2;  // free-plan short test: 2 from each topic
+const IQ_SHORT_TEST = 10;    // 5 categories x 2 questions
+const IQ_SHORT_MINUTES = 10; // short-test countdown, in minutes
 
 /* ---------- shuffle (Fisher-Yates) ---------- */
 function iqShuffle(arr, rnd) {
@@ -27,17 +30,17 @@ function iqShuffle(arr, rnd) {
 }
 
 /* ---------- deal one test ----------
-   Takes IQ_PER_CAT questions from every category (no repeats),
-   shuffles the 25 questions, and shuffles each answer list. */
-function iqDeal(bank, rnd) {
+   Takes perCat questions from every category (no repeats),
+   shuffles the questions, and shuffles each answer list. */
+function iqDealCount(bank, rnd, perCat) {
   const r = rnd || Math.random;
   const picked = [];
   IQ_CATS.forEach(cat => {
     const pool = bank.filter(q => q.cat === cat.id);
-    if (pool.length < IQ_PER_CAT) {
-      throw new Error('Not enough questions in category ' + cat.id + ' (need ' + IQ_PER_CAT + ', have ' + pool.length + ')');
+    if (pool.length < perCat) {
+      throw new Error('Not enough questions in category ' + cat.id + ' (need ' + perCat + ', have ' + pool.length + ')');
     }
-    picked.push.apply(picked, iqShuffle(pool, r).slice(0, IQ_PER_CAT));
+    picked.push.apply(picked, iqShuffle(pool, r).slice(0, perCat));
   });
   return iqShuffle(picked, r).map(q => ({
     id: q.id,
@@ -46,6 +49,14 @@ function iqDeal(bank, rnd) {
     fig: q.fig || null,
     options: iqShuffle(q.choices.map((html, i) => ({ html: html, right: i === q.answer })), r)
   }));
+}
+
+function iqDeal(bank, rnd) {
+  return iqDealCount(bank, rnd, IQ_PER_CAT);
+}
+
+function iqDealShort(bank, rnd) {
+  return iqDealCount(bank, rnd, IQ_SHORT_PER_CAT);
 }
 
 /* ---------- score a finished test ----------
@@ -115,8 +126,12 @@ if (typeof module !== 'undefined' && module.exports) {
     IQ_PER_CAT: IQ_PER_CAT,
     IQ_PER_TEST: IQ_PER_TEST,
     IQ_MINUTES: IQ_MINUTES,
+    IQ_SHORT_PER_CAT: IQ_SHORT_PER_CAT,
+    IQ_SHORT_TEST: IQ_SHORT_TEST,
+    IQ_SHORT_MINUTES: IQ_SHORT_MINUTES,
     iqShuffle: iqShuffle,
     iqDeal: iqDeal,
+    iqDealShort: iqDealShort,
     iqScore: iqScore,
     iqBand: iqBand,
     iqClockText: iqClockText,

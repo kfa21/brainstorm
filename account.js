@@ -283,8 +283,8 @@ const ACCOUNT = (function () {
   async function listResults() {
     const u = user();
     if (!u) return { ok: false, rows: [], error: 'Not signed in.' };
-    const path = '/rest/v1/results?select=id,score,total,iq_score,taken_at,seconds,band,topics&user_id=eq.' +
-      encodeURIComponent(u.id) + '&order=taken_at.desc&limit=30';
+    const path = '/rest/v1/results?select=id,score,total,iq_score,taken_at,seconds,band,topics,mode&user_id=eq.' +
+      encodeURIComponent(u.id) + '&order=taken_at.desc&limit=200';
     const res = await api(path);
     if (!res.ok) {
       return { ok: false, rows: [], offline: !!res.offline, error: res.error || 'Could not load your results.' };
@@ -301,10 +301,18 @@ const ACCOUNT = (function () {
     return res;
   }
 
+  function limitMessage(res) {
+    const msg = String((res.body && (res.body.message || res.body.details || res.body.hint)) || '').toLowerCase();
+    if (msg.indexOf('plan limit') >= 0 || msg.indexOf('daily limit') >= 0) return msg;
+    return '';
+  }
+
   async function insertResult(row) {
     if (!isSignedIn()) return { ok: false, offline: true };
     const res = await insertRow(row);
     if (!res.ok) {
+      const limit = limitMessage(res);
+      if (limit) return { ok: false, limit: true, error: limit };
       queue(row);
       return { ok: false, offline: !!res.offline, error: res.error };
     }
@@ -337,7 +345,7 @@ const ACCOUNT = (function () {
       const row = Object.assign({}, list[i], { user_id: u.id });
       const res = await insertRow(row);
       if (res.ok) sent++;
-      else keep.push(list[i]);
+      else if (!limitMessage(res)) keep.push(list[i]);
     }
     writeOutbox(keep);
     return sent;
@@ -461,6 +469,85 @@ const ACCOUNT = (function () {
     };
   }
 
+  /* ---------------- plan ---------------- */
+  async function myPlan() {
+    if (!isSignedIn()) return { ok: true, plan: 'free', trialEndsAt: null, unlockedAt: null, guest: true };
+    await ensureFresh();
+    const res = await api('/rest/v1/rpc/my_plan', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+    if (!res.ok) {
+      const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
+      if (msg.indexOf('could not find the function') >= 0 || msg.indexOf('schema cache') >= 0) {
+        return { ok: false, needsSql: true, error: 'The plan function is not ready. Run sql/plan-and-admin.sql in Supabase first.' };
+      }
+      return {
+        ok: false, offline: !!res.offline,
+        error: res.offline ? 'No internet. Try again when you are online.' : 'Could not load your plan. Try again.'
+      };
+    }
+    const row = (Array.isArray(res.body) && res.body[0]) || {};
+    return {
+      ok: true,
+      plan: row.plan || 'free',
+      trialEndsAt: row.trial_ends_at || null,
+      unlockedAt: row.unlocked_at || null
+    };
+  }
+
+  /* ---------------- admin: plan summary, kids and unlock ---------------- */
+  function adminError(res, fallback) {
+    const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
+    if (msg.indexOf('could not find the function') >= 0 || msg.indexOf('schema cache') >= 0) {
+      return 'The admin plan functions are not ready. Run sql/plan-and-admin.sql in Supabase first.';
+    }
+    if (msg.indexOf('not allowed') >= 0 || msg.indexOf('permission') >= 0) {
+      return 'Only a grown-up admin can see this page.';
+    }
+    if (msg.indexOf('kid not found') >= 0) return 'Kid not found. Refresh the list and try again.';
+    return res.offline ? 'No internet. Try again when you are online.' : fallback;
+  }
+
+  async function adminSummary(day) {
+    const body = {};
+    if (day) body.p_day = day;
+    const res = await api('/rest/v1/rpc/admin_plan_summary', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      return { ok: false, summary: null, error: adminError(res, 'Could not load the summary. Try again.') };
+    }
+    return { ok: true, summary: (Array.isArray(res.body) && res.body[0]) || {} };
+  }
+
+  async function adminKids(day) {
+    const body = {};
+    if (day) body.p_day = day;
+    const res = await api('/rest/v1/rpc/admin_kids_overview', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      return { ok: false, kids: [], error: adminError(res, 'Could not load the kid list. Try again.') };
+    }
+    return { ok: true, kids: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  async function adminSetUnlocked(id, unlocked) {
+    if (!id) return { ok: false, error: 'No kid to update.' };
+    await ensureFresh();
+    const res = await api('/rest/v1/rpc/admin_set_unlocked', {
+      method: 'POST',
+      body: JSON.stringify({ kid: id, p_unlocked: !!unlocked })
+    });
+    if (!res.ok) {
+      return { ok: false, error: adminError(res, 'Could not change the unlock. Try again.') };
+    }
+    return { ok: true };
+  }
+
   async function deleteKid(id) {
     if (!id) return { ok: false, error: 'No kid to delete.' };
     await ensureFresh();
@@ -508,6 +595,10 @@ const ACCOUNT = (function () {
     listKids: listKids,
     kidResults: kidResults,
     myPoints: myPoints,
-    addPoints: addPoints
+    addPoints: addPoints,
+    myPlan: myPlan,
+    adminSummary: adminSummary,
+    adminKids: adminKids,
+    adminSetUnlocked: adminSetUnlocked
   };
 })();

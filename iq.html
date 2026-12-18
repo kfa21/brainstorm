@@ -4,10 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Brain Storm Junior 🧠 — Kids IQ Test (under 18)</title>
+<meta name="theme-color" content="#4C1D95" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="iq.css" />
 <link rel="stylesheet" href="account.css" />
+<link rel="stylesheet" href="plan.css" />
 </head>
 <body class="mode-junior">
 <div class="app">
@@ -24,6 +28,7 @@
   <main>
     <!-- ================= START: SIGNED OUT ================= -->
     <section id="start">
+      <div id="planBanner" class="planbanner" hidden></div>
       <div class="modetabs" role="tablist" aria-label="Choose your IQ test">
         <button class="modetab is-on" id="modeKid" type="button" role="tab" aria-selected="true">Brain Storm Junior (under 18)</button>
         <button class="modetab" id="modeAdult" type="button" role="tab" aria-selected="false">Brain Storm Pro (18+)</button>
@@ -63,13 +68,14 @@
           <button class="textlink" id="guestBtn" type="button">Play without an account</button>
         </p>
         <p class="tinyfoot">No email needed. A username and a password are enough.</p>
+        <p class="tinyfoot">By making an account you agree to the <a class="textlink" href="terms.html">Terms of Use</a> and the <a class="textlink" href="privacy.html">Privacy Notice</a>.</p>
       </div>
 
       <!-- signed in -->
       <div class="startcard" id="memberCard" hidden>
         <h2 class="helloname" id="helloName">Hi!</h2>
         <ul class="facts">
-          <li>📝 <b>25 questions</b>, 5 from each of the 5 topics.</li>
+          <li>📝 <b id="questionsLine">25 questions</b><span id="topicsLine">, 5 from each of the 5 topics.</span></li>
           <li>⏱ <b id="minutesLine">25 minutes</b> for the whole test. About 1 minute per question.</li>
           <li>☁️ Your score is saved to your account, so it shows on any device.</li>
         </ul>
@@ -78,7 +84,16 @@
           <button class="bigbtn" id="resultsBtn">My results 📊</button>
           <button class="bigbtn" id="accountBtn">Account ⚙️</button>
         </div>
+        <p class="tinyfoot" id="planHint" hidden></p>
         <p class="tinyfoot" id="importHint" hidden></p>
+      </div>
+
+      <!-- plan lock (free adult test) -->
+      <div class="lockcard" id="planLockCard" hidden>
+        <h2 id="planLockTitle">Brain Storm Pro is locked</h2>
+        <p id="planLockText">The adult test is part of the unlocked plan. Unlock once for $9 forever.</p>
+        <button class="bigbtn primary" id="planLockBtn" type="button">Unlock · $9</button>
+        <p class="tinyfoot" id="planLockNote">Or start a 7-day free trial with a new account.</p>
       </div>
 
       <!-- guest -->
@@ -87,7 +102,7 @@
         <input id="guestNameInput" class="nameinput" type="text" maxlength="20" autocomplete="off" placeholder="Type your name" />
         <p class="hintline" id="guestHint"></p>
         <ul class="facts">
-          <li>📝 <b>25 questions</b>, 5 from each of the 5 topics.</li>
+          <li>📝 <b id="questionsLineGuest">25 questions</b><span id="topicsLineGuest">, 5 from each of the 5 topics.</span></li>
           <li>⏱ <b id="minutesLineGuest">25 minutes</b> for the whole test.</li>
           <li>💾 Without an account your score stays on this device only.</li>
         </ul>
@@ -136,6 +151,12 @@
         <p class="savedline" id="finishPoints"></p>
 
         <div class="catrows" id="finishCats"></div>
+        <p class="savedline" id="finishPlanNote"></p>
+
+        <div class="reportbtns" id="finishReports" hidden>
+          <button class="bigbtn" id="printReportBtn" type="button">🖨️ Progress report</button>
+          <button class="bigbtn" id="printCertBtn" type="button">🏅 Certificate</button>
+        </div>
 
         <div class="resbtns">
           <button class="bigbtn primary" id="againBtn">Try again 🔁</button>
@@ -166,6 +187,12 @@
           <p class="importtext" id="importText"></p>
           <button class="bigbtn" id="importBtn" type="button">Save my old results to my account</button>
         </div>
+
+        <div class="reportbtns" id="historyReports" hidden>
+          <button class="bigbtn" id="historyPrintReport" type="button">🖨️ Progress report</button>
+          <button class="bigbtn" id="historyPrintCert" type="button">🏅 Certificate</button>
+        </div>
+        <p class="reportnote" id="historyPlanNote" hidden></p>
 
         <div class="resbtns">
           <button class="bigbtn" id="historyBack">← Back</button>
@@ -203,25 +230,8 @@
 
         <div class="accblock" id="adminBlock" hidden>
           <h3>Grown-up tools</h3>
-          <p class="hintline">All kids with an account. Tap a kid to see their results.</p>
-          <div class="kidlist" id="kidList"></div>
-          <div class="kidresults" id="kidResults" hidden>
-            <button class="textlink" id="kidBack" type="button">← All kids</button>
-            <p class="kidtitle" id="kidResultsName"></p>
-            <div class="histlist" id="kidResultsBody"></div>
-          </div>
-          <p class="hintline" id="kidHint"></p>
-          <p class="tinyfoot">This IQ score is an estimate for fun and practice. It is not a clinical IQ test.</p>
-          <hr class="accsep" />
-          <p class="hintline">Delete a kid account and all of its results.</p>
-          <label class="label" for="delUsername">Kid username</label>
-          <input id="delUsername" class="nameinput" type="text" autocomplete="off" autocapitalize="none"
-                 spellcheck="false" maxlength="20" />
-          <p class="hintline" id="delHint"></p>
-          <div class="resbtns">
-            <button class="bigbtn" id="delFind" type="button">Find the kid</button>
-            <button class="bigbtn danger" id="delConfirm" type="button" hidden>Delete for good</button>
-          </div>
+          <p class="hintline">Owner admin page: all kids, plans, results, manual unlocks, delete and CSV export.</p>
+          <a class="bigbtn primary" href="admin.html">Open admin page →</a>
         </div>
 
         <div class="resbtns">
@@ -231,14 +241,22 @@
       </div>
     </section>
   </main>
+  <footer class="sitefooter">
+    <a href="privacy.html">Privacy Notice</a> · <a href="terms.html">Terms of Use</a>
+  </footer>
 </div>
+
+<div id="printArea"></div>
 
 <script src="iq-core.js"></script>
 <script src="iq-bank.js"></script>
 <script src="adult-bank.js"></script>
 <script src="iq-scale.js"></script>
 <script src="points.js"></script>
+<script src="plan.js"></script>
 <script src="account.js"></script>
+<script src="plan-ui.js"></script>
 <script src="iq.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>

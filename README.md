@@ -4,21 +4,64 @@
 
 **Direct adult test link:** https://kfa21.github.io/brainstorm/iq.html?mode=adult
 
-Brain Storm is a set of 13 small brain games for kids, made by Farhan Kazi for
-his 9-year-old. It is a plain static web site: one HTML page, one style sheet
-and two scripts. There is no build step and no server.
+Brain Storm is a small business project for individual kids and schools, owned by
+Farhan Kazi. It is a plain static web site with Supabase for accounts and scores.
+There is no build step and no server of our own.
 
-Each game gives XP for correct answers. XP moves the player up the brain ranks,
-from Brain Rookie to IQ Legend. Best scores and XP are saved in the browser
-storage on the device.
+## Plan: 7-day trial, free plan, USD 9 unlock
 
-The site also has two IQ test sections on `iq.html`: Brain Storm Junior for kids
-under 18, and Brain Storm Pro for adults 18 and over. Each is a timed test of 25
-questions, 5 from each of 5 topics. The Kids test draws from a bank of more than
-100 questions, and the Adult test from a harder bank of 75 questions. A kid can
-make an account with a username, a password and a name, and then the results
-follow them to any device. A test can still be played without an account; those
-results stay on that one device.
+The rules live in one small file, `plan.js`. The database copy lives in
+`sql/plan-and-admin.sql`.
+
+- **Trial:** every new account gets full access for the first 7 days from sign-up.
+  Existing accounts use their `created_at` as the start.
+- **Free plan after the trial:** all 13 kids games, daily check-in points and
+  streak. The Kids IQ test is a short 10-question test with no topic report, at
+  most 1 test per day. The Pro adult test is locked. Results history shows only
+  the last 3 results. No printable report.
+- **Unlocked (USD 9 once per account, forever):** full 25-question Brain Storm
+  Junior test with topic results, full Brain Storm Pro adult test, full results
+  history, printable progress report and certificate, all future question packs.
+
+The home page and the IQ page show a plan banner: days left in the trial, or the
+free plan with an Unlock button, or "Unlocked". The Unlock button sits behind a
+parent check (a small arithmetic question). Checkout is not connected yet: the
+panel says the unlock costs USD 9 once, checkout is coming soon, and gives a
+contact note. To switch to a real checkout later, change `CHECKOUT` in
+`plan-ui.js` to mode `link` and add the URL.
+
+Server-side guards: `my_plan()` returns `plan`, `trial_ends_at` and
+`unlocked_at`. A trigger on `results` blocks Pro adult results and over-limit
+free tests (more than 1 per server day or total not 10) and clears topic results
+for free tests. A trigger on `profiles` stops a kid from changing `unlocked_at`,
+`is_admin` or `created_at`.
+
+## Legal pages and sign-up
+
+`privacy.html` and `terms.html` are linked in the footer of every page and on
+the sign-up form. Privacy: username, password (stored hashed by Supabase) and
+display name only; no child email or birthday; no ads to children; data is
+stored in Supabase; a parent can ask for deletion; the site is a tool for
+practice and fun. Terms: trial and free plan limits, USD 9 one-time unlock, IQ
+score is an estimate for fun and not a clinical test, no warranty, and support
+is "contact the site owner".
+
+## Owner admin page
+
+`admin.html` is a separate page for Farhan only. It is linked only from the
+Account page for admin accounts, and every admin query is checked in the
+database with `profiles.is_admin`. It shows summary tiles (total kids, unlocked
+accounts, accounts in trial, trials ending in the next 3 days, check-ins today,
+games or tests played today), a searchable kids table, tap-through results,
+mark unlocked / undo unlock, delete with confirmation, and CSV export.
+
+## PWA and offline games
+
+`manifest.json` gives the name "Brain Storm" (short name "Brain Storm"),
+standalone display, theme colour `#4C1D95`, background `#FAF7FF`, start URL and
+real PNG icons (192 px, 512 px and a maskable icon). `sw.js` caches the app
+shell and games so the site opens and the games work offline. It never caches
+account, auth or results API responses. `pwa.js` registers the worker.
 
 ## How to open it
 
@@ -51,19 +94,21 @@ Open `iq.html`, or tap the blue and yellow Brain Storm Junior banner on the home
 page. The Kids section uses blue (#2563EB) as its main colour and yellow
 (#FACC15) as its accent.
 
-- 25 questions, 5 from each of 5 topics: Numbers & maths, Logic & patterns,
-  Shapes & space, Words & language, Memory & observation.
-- 25 minutes for the whole test. Every test picks new questions and mixes the
+- Full test: 25 questions, 5 from each of 5 topics: Numbers & maths,
+  Logic & patterns, Shapes & space, Words & language, Memory & observation.
+  25 minutes for the whole test. Every test picks new questions and mixes the
   answer order, so two tests are never the same.
+- Free plan short test: 10 questions, 2 from each of the 5 topics, 10 minutes,
+  no topic report, at most 1 test per day.
 - Most picture questions draw their own shapes with inline SVG. There are no
   image files.
 - The result shows an IQ-style score on the usual scale (mean 100, standard
   deviation 15, so 15 right out of 25 = 100) with the raw score beside it, for
-  example "IQ 100 (15/25)". It also shows a score for each topic and a
+  example "IQ 100 (15/25)". Full access also shows a score for each topic and a
   kid-friendly band such as "Sharp Thinker". The IQ score is an estimate for fun
   and practice. It is not a clinical IQ test.
-- Finished tests stay in the browser. "My results" shows your best score and a
-  short history.
+- Finished tests stay in the browser for guests. "My results" shows your best
+  score and a history. Free plan shows only the last 3 results.
 - A finished test while signed in also adds points to the kid's overall score
   (15 points plus up to 5 for a better IQ score).
 
@@ -73,7 +118,8 @@ The same IQ page has a second section for adults aged 18 and over. Tap
 "Brain Storm Pro (18+)" on the top of `iq.html`, or use the purple and silver
 Brain Storm Pro banner on the home page (`iq.html?mode=adult`). The Adult
 section uses purple (#4C1D95) as its main colour and silver (#CBD5E1) as its
-accent.
+accent. The adult test is open in the trial and unlocked plans and locked on
+the free plan.
 
 - The adult test has the same format: 25 questions, 5 from each of the 5 topics,
   25 minutes. The questions come from a separate, harder bank of 75 questions in
@@ -86,10 +132,11 @@ accent.
 
 ## Kids home page
 
-The home page `index.html` has a kids panel at the top. A signed-in kid sees
-their name, their overall score, their points today, their check-in streak and
-a big "Check in today" button. A guest sees the panel and an invite to sign in
-to keep points. The 13 game cards and the IQ Test banner still work as before.
+The home page `index.html` has a plan banner and a kids panel at the top. A
+signed-in kid sees their name, their overall score, their points today, their
+check-in streak and a big "Check in today" button. A guest sees the panel and an
+invite to sign in to keep points. The 13 game cards and the IQ Test banner still
+work as before.
 
 - **Overall score** is one number that grows from all play. Every finished game
   adds 5 points plus 0 to 3 for the score (5 to 8). Every finished IQ test adds
@@ -136,12 +183,14 @@ Data kept per test in `results`:
 
 | Field | Meaning |
 | --- | --- |
-| `score`, `total` | Right answers, out of 25. |
+| `score`, `total` | Right answers, out of 25 (or out of 10 for the free short test). |
 | `iq_score` | IQ-style score: mean 100, standard deviation 15. 15/25 = 100. |
 | `taken_at` | When the test was finished. An imported old result keeps its own date. |
 | `seconds` | Time taken. |
 | `band` | Words for the result, for example "Sharp Thinker". |
-| `topics` | Right answers for each topic: `{ numbers, logic, shapes, words, memory }`. |
+| `topics` | Right answers for each topic: `{ numbers, logic, shapes, words, memory }`. Empty for free short tests. |
+| `mode` | `kid` for Brain Storm Junior, `adult` for Brain Storm Pro. |
+| `created_at` | Server insert time, used for the free plan daily limit. |
 
 Points are kept per event in `point_events`:
 
@@ -158,17 +207,11 @@ Other account rules:
 - On the Account screen a kid can change their name and their password while
   signed in. The username stays the same.
 - No password reset by email. If a password is lost, a grown-up deletes the
-  account with the admin tools on the Account screen, and the kid signs up
-  again with the same username.
-- Only an account with `profiles.is_admin` true can delete a kid. The page calls
-  `admin_delete_kid`, which deletes the auth user, and with it the profile and
-  the results.
-- An admin also sees a list of all kids on the Account screen: username, display
-  name, tests taken, best IQ score, last test date, overall score, points today
-  and today's check-in (Yes or No). Tapping a kid shows that kid's results. The
-  list comes from `admin_list_kids` and `admin_kid_results`, two functions that
-  check `profiles.is_admin`. The row rules (RLS) do not change: a normal kid
-  still reads only their own rows.
+  account with the admin page, and the kid signs up again with the same
+  username.
+- Only an account with `profiles.is_admin` true can see the owner admin page and
+  call its functions. `admin_delete_kid` deletes the auth user, and with it the
+  profile, results and points.
 - The browser keeps the username and a session token, so a kid stays signed in
   and types only the password next time. A password is never kept in the browser.
 - A result made with no internet is kept on the device and sent to the account
@@ -186,19 +229,33 @@ Other account rules:
 | `games.js` | The 13 games. |
 | `iq.html` | The IQ test page. |
 | `iq.css` | Styling for the IQ test page. |
-| `iq-core.js` | IQ test logic: dealing questions, scoring, result bands. |
+| `iq-core.js` | IQ test logic: dealing questions (25 or 10), scoring, result bands. |
 | `iq-bank.js` | The question bank and the inline SVG pictures. |
 | `adult-bank.js` | The adult (18+) question bank and adult result bands. |
-| `iq.js` | IQ test page: name, timer, answers, results, history and account screens. |
+| `iq.js` | IQ test page: name, timer, answers, results, history, account, plan locks and print report. |
 | `iq-scale.js` | IQ-style score on the standard scale (mean 100, standard deviation 15). |
 | `points.js` | Point rules for games, IQ tests and check-ins, and the streak helper. |
+| `plan.js` | Plan rules in one place: 7-day trial, free limits, USD 9 unlock. Also runs in Node tests. |
+| `plan-ui.js` | Plan banner, parent gate and unlock panel for the home and IQ pages. |
+| `plan.css` | Styles for the plan banner, parent gate, print report and certificate. |
 | `kids.js` | Kids panel on the home page: overall score, check-in and reminder. |
 | `kids.css` | Styling for the kids panel. |
-| `account.js` | Accounts: sign up, sign in, password change, results, admin list and admin delete. |
-| `sql/iq-score-admin-list.sql` | One-time database change: `results.iq_score` column, backfill and the two admin functions. |
+| `account.js` | Accounts: sign up, sign in, password change, results, plan calls and admin calls. |
+| `admin.html` | Separate owner admin page, linked only from the Account page for admins. |
+| `admin.js` | Owner admin page logic: tiles, kids table, search, results, unlock, delete, CSV. |
+| `admin.css` | Styles for the owner admin page. |
+| `privacy.html` | Plain-English privacy notice. |
+| `terms.html` | Plain-English terms of use. |
+| `legal.css` | Styles for the legal pages. |
+| `manifest.json` | Web app manifest for the PWA. |
+| `sw.js` | Service worker: caches the app shell and games, never account or results API responses. |
+| `pwa.js` | Registers the service worker. |
+| `icons/` | Real PNG icons: 192 px, 512 px and maskable 512 px. |
+| `sql/iq-score-admin-list.sql` | One-time database change: `results.iq_score` column, backfill and the first admin functions. |
 | `sql/points-checkin.sql` | One-time database change: `point_events` table, guard trigger, `my_points` and the admin list columns. |
-| `account.css` | Styling for the sign-in and account screens. |
-| `tools/iq-test.js` | A small Node script that checks the bank and the scoring. |
+| `sql/plan-and-admin.sql` | One-time database change for plans and the owner admin page: unlock column, guards, `my_plan`, admin summary, kids overview and unlock functions. Run this file in Supabase first. |
+| `tools/iq-test.js` | A small Node script that checks the bank, scoring and plan rules. |
 
 The keyboard keys `1` to `4` pick the first four answers. Run
-`node tools/iq-test.js` to check the question bank and the scoring.
+`node tools/iq-test.js` to check the question bank, the scoring and the plan
+rules.

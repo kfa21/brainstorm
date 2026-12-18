@@ -99,6 +99,9 @@ button{font-family:inherit; cursor:pointer; border:none; background:none; color:
 .gblurb{font-size:.85rem; color:var(--muted); margin-top:3px; line-height:1.35}
 .gfoot{margin-top:9px; font-size:.78rem; font-weight:600; color:var(--accent)}
 .tinyfoot{text-align:center; color:var(--muted); font-size:.82rem; margin-top:20px}
+.sitefooter{text-align:center; font-size:.8rem; color:var(--muted); padding:8px 12px 22px; font-weight:600}
+.sitefooter a{color:var(--brand); text-decoration:none; font-weight:700}
+.sitefooter a:hover{text-decoration:underline}
 
 /* ===================== play screen ===================== */
 .playtop{

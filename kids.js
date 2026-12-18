@@ -142,6 +142,7 @@
   async function refresh() {
     signedIn = ACCOUNT.isSignedIn();
     loaded = false;
+    if (typeof PLAN_UI !== 'undefined') await PLAN_UI.refresh();
     if (signedIn) {
       await ACCOUNT.ensureFresh();
       await ACCOUNT.loadProfile();

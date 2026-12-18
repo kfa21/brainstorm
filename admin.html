@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Owner Admin — Brain Storm</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="account.css" />
+<link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="index.html">🧠 Brain&nbsp;Storm</a>
+    <div class="statbar">
+      <span class="pill" id="adminWho" hidden></span>
+      <a class="pill navlink" href="index.html">← Home</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= SIGN IN / GATE ================= -->
+    <section id="adminGate">
+      <div class="resultcard admin-gate">
+        <h1>Owner admin</h1>
+        <p class="hintline" id="gateText">This page is for the site owner only. Sign in with an admin account.</p>
+        <form id="adminSignForm" novalidate>
+          <label class="label" for="adminUsername">Username</label>
+          <input id="adminUsername" class="nameinput" type="text" autocomplete="username"
+                 autocapitalize="none" spellcheck="false" maxlength="20" />
+          <label class="label" for="adminPassword">Password</label>
+          <input id="adminPassword" class="nameinput" type="password" autocomplete="current-password" maxlength="72" />
+          <p class="hintline" id="adminAuthHint"></p>
+          <button class="bigbtn primary" id="adminSignBtn" type="submit">Sign in</button>
+        </form>
+        <div class="resbtns" id="adminSignOutRow" hidden>
+          <button class="bigbtn" id="adminSignOut" type="button">Sign out</button>
+        </div>
+        <p class="tinyfoot"><a class="textlink" href="privacy.html">Privacy</a> · <a class="textlink" href="terms.html">Terms</a></p>
+      </div>
+    </section>
+
+    <!-- ================= ADMIN PANEL ================= -->
+    <section id="adminPanel" hidden>
+      <div class="adminhead">
+        <div>
+          <h1>Owner admin</h1>
+          <p class="hintline">All kids, plans, results and unlocks. Owner use only.</p>
+        </div>
+        <div class="adminhead-btns">
+          <button class="bigbtn" id="adminRefresh" type="button">Refresh ↻</button>
+          <button class="bigbtn" id="adminCsv" type="button">Export CSV ⬇️</button>
+        </div>
+      </div>
+
+      <div class="tiles" id="summaryTiles">
+        <div class="tile"><span id="tileTotal">–</span><small>Total kids</small></div>
+        <div class="tile"><span id="tileUnlocked">–</span><small>Unlocked accounts</small></div>
+        <div class="tile"><span id="tileTrial">–</span><small>Still in trial</small></div>
+        <div class="tile"><span id="tileEnding">–</span><small>Trials ending in 3 days</small></div>
+        <div class="tile"><span id="tileCheckins">–</span><small>Check-ins today</small></div>
+        <div class="tile"><span id="tilePlayed">–</span><small>Games or tests today</small></div>
+      </div>
+
+      <div class="resultcard admin-listcard" id="adminListCard">
+        <div class="adminsearchrow">
+          <label class="label" for="kidSearch">Search kids</label>
+          <input id="kidSearch" class="nameinput" type="search" autocomplete="off"
+                 placeholder="Type a username or name" />
+        </div>
+        <p class="hintline" id="adminHint"></p>
+        <div class="tablewrap">
+          <table class="kidtable" id="kidsTable">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Display name</th>
+                <th>Plan</th>
+                <th>Trial end date</th>
+                <th>Overall score</th>
+                <th>Points today</th>
+                <th>Last activity</th>
+                <th>Checked in today</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="kidsBody"></tbody>
+          </table>
+        </div>
+        <div class="kidresults" id="kidResults" hidden>
+          <button class="textlink" id="kidBack" type="button">← Back to all kids</button>
+          <p class="kidtitle" id="kidResultsName"></p>
+          <p class="hintline" id="kidResultsHint"></p>
+          <div class="tablewrap">
+            <table class="kidtable" id="kidResultsTable">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Test</th>
+                  <th>Score</th>
+                  <th>IQ</th>
+                  <th>Band</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="kidResultsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="sitefooter">
+    <a href="privacy.html">Privacy Notice</a> · <a href="terms.html">Terms of Use</a>
+  </footer>
+</div>
+
+<script src="plan.js"></script>
+<script src="account.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

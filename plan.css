@@ -1,0 +1,94 @@
+/* =========================================================
+   Brain Storm plan banner, parent gate and printable report
+   ========================================================= */
+
+.planbanner{
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  max-width:720px; margin:0 auto 18px; padding:13px 16px;
+  border-radius:20px; border:3px solid transparent; text-align:left;
+  box-shadow:var(--shadow);
+}
+.planbanner[hidden]{ display:none; }
+.planbanner.is-trial{ background:#eef5ff; border-color:#bfdbfe; }
+.planbanner.is-free{ background:#faf5ff; border-color:#ddd0ff; }
+.planbanner.is-unlocked{ background:#ecfdf5; border-color:#a7f3d0; }
+.planbanner-icon{ font-size:1.5rem; line-height:1; }
+.planbanner-text{ display:flex; flex-direction:column; gap:2px; flex:1 1 220px; min-width:0; }
+.planbanner-text b{ font-size:.98rem; color:var(--ink); letter-spacing:-.1px; }
+.planbanner-text small{ font-size:.8rem; color:var(--muted); font-weight:500; line-height:1.35; }
+.planbanner-btn{
+  font-family:inherit; font-weight:700; font-size:.86rem; cursor:pointer; text-decoration:none;
+  padding:9px 14px; border-radius:999px; border:none; white-space:nowrap;
+  background:var(--brand); color:#fff; box-shadow:0 4px 0 #4c1d95;
+}
+.planbanner-btn:hover{ transform:translateY(-1px); }
+.planbanner-btn:active{ transform:translateY(1px); box-shadow:0 2px 0 #4c1d95; }
+
+/* ---------- parent gate / unlock panel ---------- */
+.planmodal{
+  position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+  padding:18px; background:rgba(34,26,59,.55);
+}
+.planmodal[hidden]{ display:none; }
+.planmodal-box{
+  position:relative; width:100%; max-width:420px; max-height:90vh; overflow:auto;
+  background:#fff; border-radius:24px; padding:22px 20px 20px; text-align:left;
+  box-shadow:0 22px 50px rgba(34,26,59,.35);
+}
+.planmodal-x{
+  position:absolute; top:10px; right:12px; background:transparent; border:none;
+  font-size:1.1rem; color:var(--muted); cursor:pointer; padding:6px;
+}
+.planmodal-box h3{ margin:0 0 8px; font-size:1.2rem; letter-spacing:-.2px; }
+.planmodal-box p{ font-size:.9rem; color:#4b3a78; line-height:1.45; margin:8px 0; }
+.planmodal-note{ font-size:.84rem !important; color:var(--muted) !important; }
+.planmodal-price{ font-size:1.7rem !important; font-weight:700; color:var(--brand) !important; margin:10px 0 !important; }
+.planmodal-price small{ font-size:.8rem; font-weight:600; color:var(--muted); }
+.planmodal-list{ margin:8px 0 10px; padding-left:20px; font-size:.86rem; color:#4b3a78; line-height:1.55; }
+.planmodal-box .nameinput{ font-size:1rem; padding:12px 14px; }
+.planmodal-btns{ display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.planmodal-btns .bigbtn{ flex:1 1 auto; text-align:center; text-decoration:none; }
+
+/* iq lock card */
+.lockcard{
+  background:#faf5ff; border:3px dashed #ddd0ff; border-radius:22px;
+  padding:22px 18px; text-align:center; display:grid; gap:10px; justify-items:center;
+}
+.lockcard[hidden]{ display:none; }
+.lockcard h2{ margin:0; font-size:1.25rem; }
+.lockcard p{ margin:0; font-size:.9rem; color:#4b3a78; line-height:1.45; max-width:420px; }
+.lockcard .bigbtn{ justify-self:center; }
+
+/* report buttons */
+.reportbtns{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:14px 0 4px; }
+.reportbtns[hidden]{ display:none; }
+.reportnote{ font-size:.82rem; color:var(--muted); font-weight:600; margin:8px 0 0; text-align:center; }
+
+/* ---------- printable report and certificate ---------- */
+#printArea{ display:none; }
+.printsheet{
+  color:#1f1638; background:#fff; font-family:Arial, Helvetica, sans-serif;
+  max-width:760px; margin:0 auto; padding:24px 28px;
+}
+.printsheet h1{ font-size:24px; margin:0 0 4px; }
+.printsheet h2{ font-size:18px; margin:18px 0 6px; }
+.printsheet p{ font-size:13px; margin:4px 0; line-height:1.45; }
+.printsheet table{ width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
+.printsheet th, .printsheet td{ border:1px solid #cbd5e1; padding:5px 7px; text-align:left; }
+.printsheet th{ background:#f1f5f9; }
+.printsheet .cert{ text-align:center; border:6px double #4c1d95; border-radius:16px; padding:44px 28px; margin-top:10px; }
+.printsheet .cert .cert-kicker{ font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#6d28d9; }
+.printsheet .cert .cert-name{ font-size:30px; font-weight:700; margin:18px 0 6px; }
+.printsheet .cert .cert-score{ font-size:18px; font-weight:700; color:#4c1d95; margin:10px 0; }
+.printsheet .cert .cert-sign{ margin-top:42px; font-size:12px; color:#475569; }
+
+@media print{
+  body.printing #appRoot, body.printing > *:not(#printArea){ display:none !important; }
+  body.printing #printArea{ display:block !important; }
+  @page{ margin:14mm; }
+}
+
+@media (max-width:520px){
+  .planbanner{ padding:12px 14px; border-radius:18px; }
+  .planbanner-btn{ width:100%; text-align:center; }
+}
