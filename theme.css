@@ -1,0 +1,293 @@
+/* =========================================================
+   Brain Storm day / night theme switch
+   Day mode is unchanged. Night mode uses dark surfaces with
+   light text and keeps Junior blue/yellow and Pro purple/silver.
+   ========================================================= */
+
+.theme-toggle{
+  width:44px; height:44px; min-width:44px; min-height:44px; padding:0;
+  border-radius:50%; display:grid; place-items:center;
+  font-size:1.25rem; line-height:1;
+  background:#fff; color:#4b3a78; box-shadow:var(--shadow-soft);
+  cursor:pointer; transition:transform .15s, background .15s, color .15s;
+}
+.theme-toggle:hover{ transform:scale(1.08); }
+.theme-toggle:focus-visible{ outline:3px solid #7c3aed; outline-offset:3px; }
+
+html[data-theme="night"]{
+  color-scheme:dark;
+  --ink:#f4f1ff;
+  --muted:#b9b2d6;
+  --card:#1a1630;
+  --brand:#c4b5fd;
+  --brand2:#f9a8d4;
+  --good:#4ade80;
+  --bad:#fb7185;
+  --line:#3d3560;
+  --shadow:0 12px 28px rgba(0,0,0,.45);
+  --shadow-soft:0 6px 16px rgba(0,0,0,.32);
+}
+html[data-theme="night"] body{
+  color:var(--ink);
+  background:
+    radial-gradient(900px 500px at 8% 0%, #2a1a4a 0%, rgba(42,26,74,0) 60%),
+    radial-gradient(700px 460px at 95% 8%, #3b1738 0%, rgba(59,23,56,0) 60%),
+    radial-gradient(800px 500px at 50% 108%, #123b37 0%, rgba(18,59,55,0) 62%),
+    #0e0c1a;
+}
+html[data-theme="night"] .theme-toggle,
+html[data-theme="night"] .iconbtn{
+  background:#24203d; color:#ede9fe; box-shadow:var(--shadow-soft);
+}
+html[data-theme="night"] .theme-toggle:focus-visible{ outline-color:#facc15; }
+
+/* ---------- topbar, pills and form controls ---------- */
+html[data-theme="night"] .pill,
+html[data-theme="night"] .ghost,
+html[data-theme="night"] .scorepill,
+html[data-theme="night"] .cat-chip,
+html[data-theme="night"] .modetab,
+html[data-theme="night"] .namesel,
+html[data-theme="night"] .rolesel,
+html[data-theme="night"] .licdate,
+html[data-theme="night"] .tinybtn{
+  background:#24203d; color:#ede9fe; border-color:var(--line); box-shadow:var(--shadow-soft);
+}
+html[data-theme="night"] .modetab:hover,
+html[data-theme="night"] .rolesel:hover,
+html[data-theme="night"] .licdate:hover,
+html[data-theme="night"] .tinybtn:hover,
+html[data-theme="night"] .kidrow:hover{ border-color:#b9a7ff; }
+html[data-theme="night"] .modetab.is-on{
+  background:linear-gradient(120deg,#7c3aed,#ec4899);
+  border-color:transparent; color:#fff;
+  box-shadow:0 6px 16px rgba(0,0,0,.35);
+}
+html[data-theme="night"] #modeKid:hover{ border-color:#93c5fd; }
+html[data-theme="night"] #modeAdult:hover{ border-color:#cbd5e1; }
+html[data-theme="night"] .modeage{
+  background:#4c1d95; color:#f8fafc; border-color:#cbd5e1;
+}
+
+html[data-theme="night"] .nameinput,
+html[data-theme="night"] .kidstime{
+  background:#141126; color:var(--ink); border-color:var(--line);
+}
+html[data-theme="night"] .nameinput::placeholder{ color:#a79fc4; }
+html[data-theme="night"] .nameinput:focus{
+  border-color:#b9a7ff; background:#1a1630;
+  box-shadow:0 0 0 4px rgba(185,167,255,.2);
+}
+
+html[data-theme="night"] .bigbtn:not(.primary){
+  background:#24203d; color:#ede9fe; border-color:var(--line);
+  box-shadow:0 4px 0 #141126;
+}
+html[data-theme="night"] .bigbtn:not(.primary):hover{ border-color:#b9a7ff; }
+html[data-theme="night"] .bigbtn.danger{
+  color:#fca5a5; border-color:#7f1d1d; box-shadow:0 4px 0 #3b1720;
+}
+html[data-theme="night"] .bigbtn.danger:hover{ background:#3b1720; }
+
+/* ---------- cards and panels ---------- */
+html[data-theme="night"] .stage,
+html[data-theme="night"] .resultcard,
+html[data-theme="night"] .startcard,
+html[data-theme="night"] .qcard,
+html[data-theme="night"] .kidspanel,
+html[data-theme="night"] .legalcard,
+html[data-theme="night"] .classroomcard,
+html[data-theme="night"] .planmodal-box,
+html[data-theme="night"] .admin-listcard,
+html[data-theme="night"] .tile,
+html[data-theme="night"] .class-createcard,
+html[data-theme="night"] .class-codecard{
+  background:var(--card); color:var(--ink);
+}
+html[data-theme="night"] .legalcard p,
+html[data-theme="night"] .legalcard li,
+html[data-theme="night"] .classroomcard p,
+html[data-theme="night"] .classroom-list,
+html[data-theme="night"] .classroom-steps,
+html[data-theme="night"] .classroom-lead,
+html[data-theme="night"] .planmodal-box p,
+html[data-theme="night"] .planmodal-list,
+html[data-theme="night"] .lockcard p,
+html[data-theme="night"] .histwho,
+html[data-theme="night"] .lichead,
+html[data-theme="night"] .classcodetip,
+html[data-theme="night"] .importtext,
+html[data-theme="night"] .kidtitle,
+html[data-theme="night"] .facts,
+html[data-theme="night"] .catname,
+html[data-theme="night"] .kidsswitch,
+html[data-theme="night"] .kidslabel{
+  color:#d6cef0;
+}
+html[data-theme="night"] .classroom-kicker{
+  background:#123b36; color:#99f6e4;
+}
+html[data-theme="night"] .classroom-note,
+html[data-theme="night"] .classcode,
+html[data-theme="night"] .lockcard,
+html[data-theme="night"] .importbox{
+  background:#221d3a; border-color:#6b5aa8; color:#d6cef0;
+}
+html[data-theme="night"] .facts li,
+html[data-theme="night"] .histrow,
+html[data-theme="night"] .resbox,
+html[data-theme="night"] .kidsbox,
+html[data-theme="night"] .accblock,
+html[data-theme="night"] .tabs{
+  background:#24203d;
+}
+html[data-theme="night"] .accsep,
+html[data-theme="night"] .kidsremind{ border-color:#3d3560; }
+html[data-theme="night"] .kidsswitch input{ accent-color:#a78bfa; }
+html[data-theme="night"] .tab{ color:#b9b2d6; }
+html[data-theme="night"] .tab.is-on{
+  background:#1a1630; color:#c4b5fd; box-shadow:0 3px 10px rgba(0,0,0,.35);
+}
+
+/* ---------- plan banners and modal ---------- */
+html[data-theme="night"] .planbanner.is-trial{ background:#172554; border-color:#3b82f6; }
+html[data-theme="night"] .planbanner.is-free{ background:#241b40; border-color:#6b5aa8; }
+html[data-theme="night"] .planbanner.is-unlocked{ background:#123326; border-color:#276749; }
+html[data-theme="night"] .planbanner-btn{
+  background:#7c3aed; color:#fff; box-shadow:0 4px 0 #3b0764;
+}
+html[data-theme="night"] .planmodal{ background:rgba(0,0,0,.68); }
+
+/* ---------- game grid and shared game controls ---------- */
+html[data-theme="night"] .gfoot,
+html[data-theme="night"] .gprogress-pct{
+  color:#ede9fe;
+  color:color-mix(in srgb, var(--accent) 55%, #ffffff);
+}
+html[data-theme="night"] .gemoji{
+  background:#24203d;
+  background:color-mix(in srgb, var(--accent) 26%, #1a1630);
+}
+html[data-theme="night"] .gprogress-bar,
+html[data-theme="night"] .bar,
+html[data-theme="night"] .timerbar,
+html[data-theme="night"] .catbar{
+  background:#332c56;
+}
+html[data-theme="night"] .choice,
+html[data-theme="night"] .opt{
+  background:#24203d; color:var(--ink); border-color:var(--line);
+  box-shadow:0 4px 0 #141126;
+}
+html[data-theme="night"] .choice:hover,
+html[data-theme="night"] .opt:hover{ border-color:#b9a7ff; }
+html[data-theme="night"] .choice.correct{
+  background:#123326; border-color:var(--good); box-shadow:0 4px 0 #166534;
+}
+html[data-theme="night"] .choice.wrong{
+  background:#3b1720; border-color:var(--bad); box-shadow:0 4px 0 #7f1d1d;
+}
+html[data-theme="night"] .opt.selected{
+  background:#33265e; border-color:#a78bfa;
+  box-shadow:0 4px 0 #4c3f82, 0 0 0 3px rgba(196,181,253,.18);
+}
+html[data-theme="night"] .car{
+  background:#2a2250; border-color:#4c3f82; color:#ddd6fe;
+}
+html[data-theme="night"] .car.q{
+  background:#3b2416; border-color:#7c4a24; color:#fdba74;
+}
+html[data-theme="night"] .memcell{
+  background:#262145; border-color:#443a70;
+}
+html[data-theme="night"] .memcell.lit{
+  background:linear-gradient(140deg,#8b5cf6,#ec4899); border-color:#8b5cf6;
+}
+html[data-theme="night"] .memcell.nope{
+  background:#3b1720; border-color:#fb7185;
+}
+html[data-theme="night"] .picturegrid,
+html[data-theme="night"] .blocks,
+html[data-theme="night"] .dotgrid{
+  background:#221d3a;
+}
+html[data-theme="night"] .picturegrid button:hover{ background:#302950; }
+html[data-theme="night"] .picturegrid button.picked-right{ background:#123326; }
+html[data-theme="night"] .picturegrid button.picked-wrong{ background:#3b1720; }
+html[data-theme="night"] .pgrid{ background:#221d3a; }
+html[data-theme="night"] .pcell{
+  background:#24203d; border-color:#3d3560; color:var(--ink);
+}
+html[data-theme="night"] .pcell.rock{ background:#374151; border-color:#4b5563; }
+html[data-theme="night"] .pcell.start{ background:#12344d; border-color:#38bdf8; }
+html[data-theme="night"] .pcell.goal{ background:#3a2d12; border-color:#facc15; }
+html[data-theme="night"] .slot{
+  background:#241f40; border-color:#6b5aa8; color:#ede9fe;
+}
+html[data-theme="night"] .slot.filled{ background:#33265e; border-color:#a78bfa; }
+html[data-theme="night"] .slots.reveal .slot{
+  background:#123326; border-color:#34d399; color:#86efac;
+}
+html[data-theme="night"] .slots.wrong .slot{
+  background:#3b1720; border-color:var(--bad); color:#fca5a5;
+}
+html[data-theme="night"] .letter,
+html[data-theme="night"] .numcell{
+  background:#24203d; border-color:#4c3f82; color:#ede9fe;
+  box-shadow:0 4px 0 #141126;
+}
+html[data-theme="night"] .letter:hover,
+html[data-theme="night"] .numcell:hover{ border-color:#b9a7ff; }
+html[data-theme="night"] .numcell.done{
+  background:#123326; border-color:#34d399; color:#86efac; box-shadow:none;
+}
+html[data-theme="night"] .numcell.bad{ background:#3b1720; border-color:#fb7185; }
+html[data-theme="night"] .dot{ background:#3a3260; }
+html[data-theme="night"] .clockface circle[fill="#ffffff"]{ fill:#24203d; stroke:#4c3f82; }
+html[data-theme="night"] .clockface text{ fill:#ede9fe; }
+html[data-theme="night"] .clockface line[stroke="#c4b5fd"]{ stroke:#a78bfa; }
+html[data-theme="night"] .clockface line[stroke="#ddd3f7"]{ stroke:#6b5aa8; }
+html[data-theme="night"] .clockface line[stroke="#4c1d95"]{ stroke:#ede9fe; }
+html[data-theme="night"] .clockface line[stroke="#7c3aed"]{ stroke:#f9a8d4; }
+
+/* ---------- IQ test screens ---------- */
+html[data-theme="night"] .iqbanner.junior .iqgo{ color:#1e3a8a; }
+html[data-theme="night"] #finishCard.finish-junior .bigscore,
+html[data-theme="night"] #finishCard.finish-junior #finishHeading{ color:#93c5fd; }
+html[data-theme="night"] #finishCard.finish-pro .bigscore,
+html[data-theme="night"] #finishCard.finish-pro #finishHeading{ color:#cbd5e1; }
+html[data-theme="night"] .fig rect[fill="#faf7ff"]{ fill:#24203d; }
+html[data-theme="night"] .fig rect[fill="#ede9fe"]{ fill:#33265e; }
+html[data-theme="night"] .fig rect[stroke="#c4b5fd"]{ stroke:#a78bfa; }
+html[data-theme="night"] .fig circle[fill="#ffffff"]{ fill:#24203d; stroke:#4c3f82; }
+html[data-theme="night"] .fig line[stroke="#c4b5fd"]{ stroke:#a78bfa; }
+html[data-theme="night"] .fig line[stroke="#ddd3f7"]{ stroke:#6b5aa8; }
+html[data-theme="night"] .fig line[stroke="#4c1d95"]{ stroke:#ede9fe; }
+html[data-theme="night"] .fig text[fill="#4c1d95"]{ fill:#ede9fe; }
+html[data-theme="night"] .fig [fill="#221a3b"]{ fill:#f4f1ff; }
+html[data-theme="night"] .fig [fill="#7c3aed"]{ fill:#a78bfa; }
+
+/* ---------- admin and class tables ---------- */
+html[data-theme="night"] .kidtable th{
+  background:#24203d; color:#d6cef0;
+}
+html[data-theme="night"] .kidtable td{ border-top-color:#3d3560; }
+html[data-theme="night"] .kidtr:hover,
+html[data-theme="night"] .kidtr:focus-visible{ background:#2a2547; }
+html[data-theme="night"] .planpill.plan-trial{ background:#172554; color:#bfdbfe; }
+html[data-theme="night"] .planpill.plan-free{ background:#2b2b3d; color:#cbd5e1; }
+html[data-theme="night"] .planpill.plan-unlocked{ background:#123326; color:#86efac; }
+html[data-theme="night"] .licenhint,
+html[data-theme="night"] .classsql,
+html[data-theme="night"] .licencenote:not(.is-licensed){
+  background:#3b2416; color:#fdba74; border-color:#7c4a24;
+}
+html[data-theme="night"] .licencenote.is-licensed{
+  background:#123326; color:#86efac; border-color:#276749;
+}
+html[data-theme="night"] .classroomcard .bigbtn.primary{ color:#fff; }
+
+/* ---------- print sheet stays light for clean printing ---------- */
+@media print{
+  html[data-theme="night"] body{ background:#fff; color:#1f1638; }
+}

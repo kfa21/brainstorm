@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>
+(function(){try{var t=localStorage.getItem('bs_theme');if(t!=='day'&&t!=='night'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'night':'day';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','day');}})();
+</script>
 <title>Brain Storm Junior 🧠 — Kids IQ Test (under 18)</title>
 <meta name="theme-color" content="#4C1D95" />
 <link rel="manifest" href="manifest.json" />
@@ -12,6 +15,8 @@
 <link rel="stylesheet" href="iq.css" />
 <link rel="stylesheet" href="account.css" />
 <link rel="stylesheet" href="plan.css" />
+<link rel="stylesheet" href="theme.css" />
+<script src="theme.js" defer></script>
 </head>
 <body class="mode-junior">
 <div class="app">
@@ -22,6 +27,7 @@
       <span class="pill" id="timerPill">⏱ 25:00</span>
       <span class="pill" id="whoPill" hidden></span>
       <a class="pill navlink" href="index.html">← 13 games</a>
+      <button class="iconbtn theme-toggle" type="button" aria-label="Switch to night mode" title="Switch to night mode">🌙</button>
     </div>
   </header>
 

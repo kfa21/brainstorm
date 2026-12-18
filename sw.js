@@ -8,7 +8,7 @@
    ========================================================= */
 'use strict';
 
-const CACHE_NAME = 'brainstorm-shell-v5';
+const CACHE_NAME = 'brainstorm-shell-v6';
 const SHELL = [
   'index.html',
   'iq.html',
@@ -22,6 +22,8 @@ const SHELL = [
   'account.css',
   'plan.css',
   'legal.css',
+  'theme.css',
+  'theme.js',
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',

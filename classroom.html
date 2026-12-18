@@ -3,12 +3,17 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>
+(function(){try{var t=localStorage.getItem('bs_theme');if(t!=='day'&&t!=='night'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'night':'day';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','day');}})();
+</script>
 <title>Classroom plan for centres and schools — Brain Storm</title>
 <meta name="description" content="Brain Storm for tuition centres and schools: one class up to 30 kids, yearly licence, quote on request." />
 <meta name="theme-color" content="#4C1D95" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="classroom.css" />
+<link rel="stylesheet" href="theme.css" />
+<script src="theme.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -17,6 +22,7 @@
     <div class="statbar">
       <a class="pill navlink" href="iq.html">Sign in</a>
       <a class="pill navlink" href="index.html">← Home</a>
+      <button class="iconbtn theme-toggle" type="button" aria-label="Switch to night mode" title="Switch to night mode">🌙</button>
     </div>
   </header>
 

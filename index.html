@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>
+(function(){try{var t=localStorage.getItem('bs_theme');if(t!=='day'&&t!=='night'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'night':'day';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','day');}})();
+</script>
 <title>Brain Storm 🧠 — Fun brain games for kids who love a challenge</title>
 <meta name="description" content="Fun brain games for kids who love a challenge" />
 <meta name="theme-color" content="#4C1D95" />
@@ -15,6 +18,8 @@
 <link rel="stylesheet" href="styles.css" />
 <link rel="stylesheet" href="kids.css" />
 <link rel="stylesheet" href="plan.css" />
+<link rel="stylesheet" href="theme.css" />
+<script src="theme.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -25,6 +30,7 @@
       <span class="pill" id="rankPill"><span id="rankName">🌱 Brain Rookie</span></span>
       <span class="pill">⭐ <span id="xp">0</span> XP</span>
       <button class="iconbtn" id="muteBtn" aria-label="Sound on or off">🔊</button>
+      <button class="iconbtn theme-toggle" type="button" aria-label="Switch to night mode" title="Switch to night mode">🌙</button>
     </div>
   </header>
 
