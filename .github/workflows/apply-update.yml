@@ -14,7 +14,8 @@ jobs:
       - name: Decode and apply
         run: |
           set -e
-          cat .sync/part-* | tr -d '\n\r ' | base64 -d | tar -xzf - -C .
+          cat .sync/part-* > /tmp/update.tgz
+          tar -xzf /tmp/update.tgz -C .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add account.js iq.html iq.js README.md sw.js
