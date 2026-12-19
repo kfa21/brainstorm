@@ -1,0 +1,41 @@
+name: Apply staged update
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.sync/part-*'
+      - '.github/workflows/apply-update.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply staged update
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f .sync/part-zz ]; then echo "Not all parts yet"; exit 0; fi
+          cat .sync/part-* > /tmp/update.raw
+          if gzip -t /tmp/update.raw 2>/dev/null; then
+            mv /tmp/update.raw /tmp/update.tar.gz
+          else
+            base64 -d /tmp/update.raw > /tmp/update.tar.gz
+          fi
+          tar -xzf /tmp/update.tar.gz -C .
+          git config user.name "Brain Storm update"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A -- . ':!.sync' ':!.github/workflows/apply-update.yml'
+          if ! git diff --cached --quiet; then
+            git commit -m "Add contact page and current-password check [skip ci]"
+          fi
+          rm -rf .sync .github/workflows/apply-update.yml
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove temporary update files [skip ci]"
+          fi
+          git push
