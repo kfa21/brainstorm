@@ -203,9 +203,11 @@ The accounts run on Supabase (project `kqifndeycnohvjtcqixt`):
   address and never sends mail to it. The kid only ever sees the username.
 - A user can add an optional recovery email on the Account screen. For an
   adult, teacher or centre account it is their own email. For a kid account, it
-  is a parent or guardian's email. Supabase sends one confirmation link. After
-  the user confirms it, sign-in uses that email address instead of the
-  username. That email also enables password reset and Google sign-in.
+  is a parent or guardian's email. To change it, the user must type the current
+  password first. The page checks that password with the email address from the
+  server, not from the saved browser session. Supabase sends one confirmation
+  link. After the user confirms it, sign-in uses that email address instead of
+  the username. That email also enables password reset and Google sign-in.
 - `recover.html` handles "Forgot password?" and the Google return. It asks for
   the email and calls Supabase `POST /auth/v1/recover`. The email link returns
   to `recover.html` with a recovery token, where the user sets a new password.

@@ -296,14 +296,36 @@ const ACCOUNT = (function () {
     return { ok: true, user: user() };
   }
 
-  async function setRecoveryEmail(email) {
+  async function setRecoveryEmail(email, password) {
     if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
     const addr = cleanEmail(email);
     if (!emailLooksOk(addr)) return { ok: false, error: 'Type a valid email address.' };
     if (addr.slice(-('@' + DOMAIN).length) === '@' + DOMAIN) {
       return { ok: false, error: 'Use a real email address that you can open.' };
     }
+    if (!password) return { ok: false, error: 'Type your current password to change your recovery email.' };
     await ensureFresh();
+    /* Read the sign-in address from the server, not from the saved browser
+       session. A stolen session must not pass this check with a typed-in
+       address and the password of another account. */
+    const me = await api('/auth/v1/user');
+    if (!me.ok || !me.body || !me.body.id) {
+      return { ok: false, error: me.offline ? 'No internet. Try again when you are online.' : 'Could not check your password. Sign out, then sign in again.' };
+    }
+    const serverEmail = cleanEmail(me.body.email);
+    if (!serverEmail) return { ok: false, error: 'Could not check your password. Sign out, then sign in again.' };
+    const check = await authCall('/auth/v1/token?grant_type=password', {
+      email: serverEmail,
+      password: password
+    });
+    if (check.offline) return { ok: false, error: 'No internet. Try again when you are online.' };
+    const checkRaw = check.body ? String(check.body.msg || check.body.error_description || check.body.message || check.body.error || '').toLowerCase() : '';
+    if (!check.ok || !check.body || !check.body.access_token || !check.body.user || check.body.user.id !== me.body.id) {
+      if (checkRaw.indexOf('rate limit') >= 0 || checkRaw.indexOf('too many') >= 0) {
+        return { ok: false, error: 'Too many tries. Wait a minute, then try again.' };
+      }
+      return { ok: false, error: 'That password is not correct.' };
+    }
     let res;
     try {
       res = await fetch(SB_URL + '/auth/v1/user', {

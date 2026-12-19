@@ -931,6 +931,7 @@
     const current = ACCOUNT.currentEmail();
     $('#recoverEmailCurrent').textContent = current ? 'Current email: ' + current : 'No recovery email yet.';
     $('#recoverEmailInput').value = current;
+    $('#recoverEmailPass').value = '';
     $('#recoverEmailHint').textContent = '';
     show('account');
     loadMyClassBox();
@@ -1039,14 +1040,17 @@
 
   async function saveRecoveryEmail() {
     const email = $('#recoverEmailInput').value.trim();
+    const password = $('#recoverEmailPass').value;
     const hint = $('#recoverEmailHint');
     if (!ACCOUNT.emailLooksOk(email)) { hint.textContent = 'Type a valid email address.'; return; }
+    if (!password) { hint.textContent = 'Type your current password to change your recovery email.'; return; }
     const btn = $('#recoverEmailBtn');
     btn.disabled = true;
     hint.textContent = 'Saving…';
-    const out = await ACCOUNT.setRecoveryEmail(email);
+    const out = await ACCOUNT.setRecoveryEmail(email, password);
     btn.disabled = false;
     if (!out.ok) { hint.textContent = out.error; return; }
+    $('#recoverEmailPass').value = '';
     if (out.pending) {
       hint.textContent = 'Check your email for a confirmation link. Open the link, then sign in with your email address from now on.';
     } else {

@@ -8,7 +8,7 @@
    ========================================================= */
 'use strict';
 
-const CACHE_NAME = 'brainstorm-shell-v7';
+const CACHE_NAME = 'brainstorm-shell-v8';
 const SHELL = [
   'index.html',
   'iq.html',
