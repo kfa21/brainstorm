@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>
+(function(){try{var t=localStorage.getItem('bs_theme');if(t!=='day'&&t!=='night'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'night':'day';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','day');}})();
+</script>
+<title>Contact — Brain Storm</title>
+<meta name="description" content="Send a message to the Brain Storm site owner for help with accounts, payment, classroom quotes or a problem." />
+<meta name="theme-color" content="#4C1D95" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="legal.css" />
+<link rel="stylesheet" href="theme.css" />
+<script src="theme.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="index.html">🧠 Brain&nbsp;Storm</a>
+    <div class="statbar">
+      <a class="pill navlink" href="iq.html">Sign in</a>
+      <a class="pill navlink" href="index.html">← Home</a>
+      <button class="iconbtn theme-toggle" type="button" aria-label="Switch to night mode" title="Switch to night mode">🌙</button>
+    </div>
+  </header>
+  <main>
+    <article class="legalcard contactcard">
+      <h1>Contact</h1>
+      <p class="legalsub">Questions, problems or ideas? Send a message to the site owner, Farhan Kazi.</p>
+
+      <h2>Quick help</h2>
+      <ul>
+        <li><b>Forgot your password?</b> Use the <a href="recover.html">reset page</a>. The account needs a recovery email first.</li>
+        <li><b>Change your password, name or recovery email?</b> Sign in, then open Account on the <a href="iq.html">IQ page</a>. You need your current password to change the password or the recovery email.</li>
+        <li><b>Classroom plan or a quote?</b> See the <a href="classroom.html">Classroom plan</a> page, or send a message below.</li>
+        <li><b>Delete an account or data?</b> A parent, guardian or the account holder can ask with the form below.</li>
+        <li><b>Report a problem or a wrong answer?</b> Tell us the game or test name and what happened.</li>
+      </ul>
+
+      <h2>Send a message</h2>
+      <form id="contactForm" class="contactform" novalidate>
+        <label for="contactTopic">Topic</label>
+        <select id="contactTopic" class="nameinput">
+          <option value="">Pick a topic…</option>
+          <option value="Account or sign-in help">Account or sign-in help</option>
+          <option value="Unlock or payment">Unlock or payment</option>
+          <option value="Classroom plan or quote">Classroom plan or quote</option>
+          <option value="Delete an account or data">Delete an account or data</option>
+          <option value="Report a problem">Report a problem</option>
+          <option value="Something else">Something else</option>
+        </select>
+
+        <label for="contactName">Your name or username (optional)</label>
+        <input id="contactName" class="nameinput" type="text" autocomplete="off" maxlength="80" />
+
+        <label for="contactEmail">Email for a reply (optional)</label>
+        <input id="contactEmail" class="nameinput" type="email" autocomplete="email" inputmode="email"
+               autocapitalize="none" spellcheck="false" maxlength="254" placeholder="name@example.com" />
+        <p class="hintline">Use an adult email if you want a reply. For a kid account, ask a parent, guardian or teacher to add their email. Do not type a password.</p>
+
+        <label for="contactMessage">Message</label>
+        <textarea id="contactMessage" class="nameinput" rows="6" maxlength="2000" required></textarea>
+
+        <label class="hp" for="contactWebsite" aria-hidden="true">Leave this empty</label>
+        <input id="contactWebsite" class="hp" type="text" tabindex="-1" autocomplete="off" />
+
+        <p class="hintline" id="contactHint"></p>
+        <button class="bigbtn primary" id="contactBtn" type="submit">Send message</button>
+      </form>
+
+      <h2>How messages are handled</h2>
+      <p>Messages are kept in the Brain Storm database and only the site owner can read them. If you add an email address, the reply goes there. A kid should ask a parent, guardian or teacher before sending a message.</p>
+
+      <p class="legallinks"><a href="privacy.html">Privacy Notice</a> · <a href="terms.html">Terms of Use</a> · <a href="index.html">Back to the games</a></p>
+    </article>
+  </main>
+  <footer class="sitefooter">
+    <a href="privacy.html">Privacy Notice</a> · <a href="terms.html">Terms of Use</a> · <a href="index.html">Home</a>
+  </footer>
+</div>
+
+<script src="account.js"></script>
+<script src="contact.js"></script>
+</body>
+</html>

@@ -179,6 +179,7 @@
     if (ok1 && ok2) $('#adminHint').textContent = '';
     else if (!ok1 && !ok2) $('#adminHint').textContent = 'The admin data is not ready. Run sql/plan-and-admin.sql in Supabase first.';
     await loadLicences();
+    await loadMessages();
   }
 
   function renderKids() {
@@ -480,6 +481,57 @@
       : 'Licence saved for @' + t.username + ' until ' + dateText(until) + '.';
   }
 
+  /* ---------------- contact messages ---------------- */
+  async function loadMessages() {
+    const hint = $('#messagesHint');
+    const list = $('#messagesList');
+    if (!hint || !list) return;
+    const out = await ACCOUNT.adminMessages();
+    if (!out.ok) {
+      hint.textContent = out.error;
+      list.innerHTML = '';
+      return;
+    }
+    hint.textContent = '';
+    const rows = out.messages || [];
+    list.innerHTML = '';
+    if (rows.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'No contact message yet.';
+      list.appendChild(empty);
+      return;
+    }
+    rows.forEach(function (m) {
+      const card = document.createElement('div');
+      card.className = 'msgcard';
+      const reply = m.reply_email
+        ? '<a href="mailto:' + esc(m.reply_email) + '">' + esc(m.reply_email) + '</a>'
+        : 'No reply email';
+      card.innerHTML =
+        '<div class="msghead"><b>' + esc(m.topic || 'Message') + '</b>' +
+          '<span>' + esc(dateTimeText(m.created_at)) + '</span></div>' +
+        '<div class="msgmeta">' + (m.name ? 'From: ' + esc(m.name) + ' · ' : '') + reply + '</div>' +
+        '<p class="msgbody">' + esc(m.message || '') + '</p>' +
+        '<button class="tinybtn danger" type="button" data-msg-del="' + esc(m.id) + '">Delete</button>';
+      list.appendChild(card);
+    });
+  }
+
+  async function onMessagesClick(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-msg-del]') : null;
+    if (!btn) return;
+    if (!window.confirm('Delete this contact message?')) return;
+    btn.disabled = true;
+    const out = await ACCOUNT.adminDeleteMessage(btn.getAttribute('data-msg-del'));
+    if (!out.ok) {
+      $('#messagesHint').textContent = out.error;
+      btn.disabled = false;
+      return;
+    }
+    await loadMessages();
+  }
+
   /* ---------------- CSV export ---------------- */
   function csvCell(v) {
     let s = v == null ? '' : String(v);
@@ -526,6 +578,7 @@
     $('#teachersBody').addEventListener('click', onTeacherClick);
     $('#teachersBody').addEventListener('change', onTeachersChange);
     $('#kidBack').addEventListener('click', closeKid);
+    if ($('#messagesList')) $('#messagesList').addEventListener('click', onMessagesClick);
     const u = ACCOUNT.user();
     if (u && u.username) $('#adminUsername').value = u.username;
     checkSession().catch(function () {

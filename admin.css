@@ -57,6 +57,14 @@
 #adminListCard.showing-kid .tablewrap{ display:none; }
 #adminListCard.showing-kid #kidResults{ display:block; }
 .kidresults[hidden]{ display:none; }
+.msglist{ display:grid; gap:10px; margin-top:8px; }
+.msgcard{ border:2px solid var(--line); border-radius:14px; padding:12px; background:#faf7ff; }
+.msghead{ display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.86rem; }
+.msghead b{ color:var(--ink); }
+.msghead span{ color:var(--muted); font-size:.76rem; font-weight:600; }
+.msgmeta{ font-size:.8rem; color:#4b3a78; margin-top:3px; overflow-wrap:anywhere; }
+.msgmeta a{ color:var(--brand); font-weight:700; }
+.msgbody{ font-size:.88rem; line-height:1.5; color:#4b3a78; margin:8px 0 10px; white-space:pre-wrap; overflow-wrap:anywhere; }
 
 @media (max-width:700px){
   .tiles{ grid-template-columns:repeat(2,1fr); }

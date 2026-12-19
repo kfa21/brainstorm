@@ -926,6 +926,7 @@
     $('#newName').value = u.display_name || '';
     $('#nameHint').textContent = '';
     $('#passHint').textContent = '';
+    $('#currentPass').value = '';
     $('#newPass').value = '';
     $('#newPass2').value = '';
     const current = ACCOUNT.currentEmail();
@@ -1022,18 +1023,21 @@
   }
 
   async function savePassword() {
+    const current = $('#currentPass').value;
     const a = $('#newPass').value;
     const b = $('#newPass2').value;
     const hint = $('#passHint');
     if (a.length < 6) { hint.textContent = 'Use at least 6 marks for the new password.'; return; }
     if (a !== b) { hint.textContent = 'The two passwords are not the same.'; return; }
+    if (!current) { hint.textContent = 'Type your current password to change your password.'; return; }
     const btn = $('#passBtn');
     btn.disabled = true;
     hint.textContent = 'Saving…';
-    const out = await ACCOUNT.changePassword(a);
+    const out = await ACCOUNT.changePassword(a, current);
     btn.disabled = false;
     if (!out.ok) { hint.textContent = out.error; return; }
     hint.textContent = 'Your password is new. Write it down somewhere safe.';
+    $('#currentPass').value = '';
     $('#newPass').value = '';
     $('#newPass2').value = '';
   }

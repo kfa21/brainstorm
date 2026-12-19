@@ -296,14 +296,8 @@ const ACCOUNT = (function () {
     return { ok: true, user: user() };
   }
 
-  async function setRecoveryEmail(email, password) {
-    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
-    const addr = cleanEmail(email);
-    if (!emailLooksOk(addr)) return { ok: false, error: 'Type a valid email address.' };
-    if (addr.slice(-('@' + DOMAIN).length) === '@' + DOMAIN) {
-      return { ok: false, error: 'Use a real email address that you can open.' };
-    }
-    if (!password) return { ok: false, error: 'Type your current password to change your recovery email.' };
+  async function checkCurrentPassword(password, missingMessage) {
+    if (!password) return { ok: false, error: missingMessage };
     await ensureFresh();
     /* Read the sign-in address from the server, not from the saved browser
        session. A stolen session must not pass this check with a typed-in
@@ -326,6 +320,18 @@ const ACCOUNT = (function () {
       }
       return { ok: false, error: 'That password is not correct.' };
     }
+    return { ok: true };
+  }
+
+  async function setRecoveryEmail(email, password) {
+    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
+    const addr = cleanEmail(email);
+    if (!emailLooksOk(addr)) return { ok: false, error: 'Type a valid email address.' };
+    if (addr.slice(-('@' + DOMAIN).length) === '@' + DOMAIN) {
+      return { ok: false, error: 'Use a real email address that you can open.' };
+    }
+    const gate = await checkCurrentPassword(password, 'Type your current password to change your recovery email.');
+    if (!gate.ok) return gate;
     let res;
     try {
       res = await fetch(SB_URL + '/auth/v1/user', {
@@ -382,10 +388,11 @@ const ACCOUNT = (function () {
     store(null);
   }
 
-  async function changePassword(password) {
+  async function changePassword(password, currentPassword) {
     if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
     if (!password || password.length < 6) return { ok: false, error: 'Use at least 6 marks for the new password.' };
-    await ensureFresh();
+    const gate = await checkCurrentPassword(currentPassword, 'Type your current password to change your password.');
+    if (!gate.ok) return gate;
     let res;
     try {
       res = await fetch(SB_URL + '/auth/v1/user', {
@@ -860,6 +867,67 @@ const ACCOUNT = (function () {
     return { ok: true };
   }
 
+  /* ---------------- contact page ---------------- */
+  async function sendContactMessage(fields) {
+    fields = fields || {};
+    const topic = String(fields.topic || '').trim().slice(0, 60);
+    const name = String(fields.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    const email = cleanEmail(fields.email);
+    const message = String(fields.message || '').trim();
+    if (!topic) return { ok: false, error: 'Please pick a topic.' };
+    if (email && !emailLooksOk(email)) return { ok: false, error: 'Type a valid email address, or leave it empty.' };
+    if (message.length < 5) return { ok: false, error: 'Please type a short message (at least 5 marks).' };
+    if (message.length > 2000) return { ok: false, error: 'Use 2000 marks or less for the message.' };
+    await ensureFresh();
+    const res = await api('/rest/v1/contact_messages', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify([{ topic: topic, name: name, reply_email: email || null, message: message }])
+    });
+    if (!res.ok) {
+      const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
+      if (msg.indexOf('could not find the table') >= 0 || msg.indexOf('does not exist') >= 0 || msg.indexOf('schema cache') >= 0) {
+        return { ok: false, needsSql: true, error: 'Contact messages are not ready. Run sql/contact.sql in Supabase first.' };
+      }
+      return { ok: false, error: res.offline ? 'No internet. Try again when you are online.' : 'The message did not send. Try again.' };
+    }
+    return { ok: true };
+  }
+
+  async function adminMessages() {
+    if (!isSignedIn()) return { ok: false, messages: [], error: 'Please sign in first.' };
+    await ensureFresh();
+    const res = await api('/rest/v1/contact_messages?select=id,created_at,topic,name,reply_email,message&order=created_at.desc&limit=200');
+    if (!res.ok) {
+      const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
+      if (msg.indexOf('does not exist') >= 0 || msg.indexOf('schema cache') >= 0 || msg.indexOf('could not find the table') >= 0) {
+        return { ok: false, messages: [], needsSql: true, error: 'Contact messages are not ready. Run sql/contact.sql in Supabase first.' };
+      }
+      if (res.status === 401 || res.status === 403 || msg.indexOf('permission') >= 0) {
+        return { ok: false, messages: [], error: 'Only the site owner can read contact messages.' };
+      }
+      return { ok: false, messages: [], error: res.offline ? 'No internet. Try again when you are online.' : 'Could not load contact messages. Try again.' };
+    }
+    return { ok: true, messages: Array.isArray(res.body) ? res.body : [] };
+  }
+
+  async function adminDeleteMessage(id) {
+    if (!id) return { ok: false, error: 'No message to delete.' };
+    await ensureFresh();
+    const res = await api('/rest/v1/contact_messages?id=eq.' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' }
+    });
+    if (!res.ok) {
+      const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
+      if (res.status === 401 || res.status === 403 || msg.indexOf('permission') >= 0) {
+        return { ok: false, error: 'Only the site owner can delete contact messages.' };
+      }
+      return { ok: false, error: res.offline ? 'No internet. Try again when you are online.' : 'Could not delete that message. Try again.' };
+    }
+    return { ok: true };
+  }
+
   /* ---------------- admin: plan summary, kids and unlock ---------------- */
   function adminError(res, fallback) {
     const msg = String((res.body && (res.body.message || res.body.hint || res.body.details)) || '').toLowerCase();
@@ -951,6 +1019,7 @@ const ACCOUNT = (function () {
     startGoogle: startGoogle,
     finishRedirectSession: finishRedirectSession,
     setRecoveryEmail: setRecoveryEmail,
+    sendContactMessage: sendContactMessage,
     signOut: signOut,
     refresh: refresh,
     ensureFresh: ensureFresh,
@@ -984,6 +1053,8 @@ const ACCOUNT = (function () {
     adminTeachers: adminTeachers,
     adminClasses: adminClasses,
     adminSetRole: adminSetRole,
-    adminSetLicence: adminSetLicence
+    adminSetLicence: adminSetLicence,
+    adminMessages: adminMessages,
+    adminDeleteMessage: adminDeleteMessage
   };
 })();

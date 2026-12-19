@@ -10,3 +10,14 @@
 .legalcard ul{ margin:6px 0 8px; padding-left:22px; }
 .legalcard a{ color:var(--brand); font-weight:700; }
 .legallinks{ margin-top:24px; text-align:center; }
+
+/* Contact page form */
+.contactcard .contactform{ display:grid; gap:4px; margin-top:10px; }
+.contactform label{ display:block; font-weight:700; font-size:.9rem; margin:10px 0 2px; color:var(--ink); }
+.contactform .nameinput{ font-family:inherit; font-size:.95rem; width:100%; }
+.contactform textarea.nameinput{ min-height:140px; resize:vertical; line-height:1.45; }
+.contactform .hintline{ font-size:.84rem; color:var(--muted); font-weight:500; margin:0; }
+.contactform .hintline[data-state="good"]{ color:var(--good); font-weight:600; }
+.contactform .bigbtn{ margin-top:12px; justify-self:start; }
+.contactform .hp{ position:absolute; left:-9999px; width:1px; height:1px; opacity:0; margin:0; }
+.contactform .hp + input{ margin-top:0; }

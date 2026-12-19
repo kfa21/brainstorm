@@ -258,7 +258,10 @@ Points are kept per event in `point_events`:
 Other account rules:
 
 - On the Account screen a kid can change their name, their password and their
-  recovery email while signed in. The username stays the same.
+  recovery email while signed in. To change the password or the recovery email,
+  the user must type the current password first. The page checks it with the
+  email address from the server, so a stolen session cannot set a new password
+  or change the email. The username stays the same.
 - A forgotten password can be reset by email on `recover.html`. The account must
   have a recovery email first. A user with no email can still sign in with the
   username and password, then add one in Account. Paid accounts should add one
@@ -272,6 +275,20 @@ Other account rules:
   the next time the page opens online.
 - The button "Save my old results to my account" moves results from before the
   accounts piece into the account one time, with their original dates.
+
+## Contact page
+
+`contact.html` lets a visitor send a message to the site owner for account help,
+an unlock or payment question, a classroom quote, an account deletion request or
+a problem report. There is no support email address yet, so messages are saved
+in the Supabase table `contact_messages` (see `sql/contact.sql`). Anyone can send
+one message. Only an admin can read or delete messages, on `admin.html` under
+"Contact messages". A message can include an optional reply email. Do not ask a
+child for their own email.
+
+Run `sql/contact.sql` in Supabase once before the Contact page can send messages.
+Without it, the page shows a clear "not ready" message. Anyone can send a
+message, so the owner should check for spam and delete junk messages.
 
 ## Files
 
@@ -307,9 +324,11 @@ Other account rules:
 | `class.css` | Styles for the class page. |
 | `docs/classroom-offer.md` | One-page classroom offer sheet for centres. |
 | `docs/classroom-email.md` | Short classroom email for centres and schools. |
+| `contact.html` | Contact page: quick help and a message form for the site owner. |
+| `contact.js` | Contact page logic: checks the form and sends the message. |
 | `privacy.html` | Plain-English privacy notice. |
 | `terms.html` | Plain-English terms of use. |
-| `legal.css` | Styles for the legal pages. |
+| `legal.css` | Styles for the legal and contact pages. |
 | `manifest.json` | Web app manifest for the PWA. |
 | `sw.js` | Service worker: caches the app shell and games, never account or results API responses. |
 | `pwa.js` | Registers the service worker. |
@@ -318,6 +337,7 @@ Other account rules:
 | `sql/points-checkin.sql` | One-time database change: `point_events` table, guard trigger, `my_points` and the admin list columns. |
 | `sql/plan-and-admin.sql` | One-time database change for plans and the owner admin page: unlock column, guards, `my_plan`, admin summary, kids overview and unlock functions. Run this file in Supabase first. |
 | `sql/classroom.sql` | One-time database change for the classroom plan: roles, `centre_until`, classes, class members, teacher/kid/admin class functions, licence functions and class-licensed plan rules. Run this file in Supabase before the classroom pages can work. |
+| `sql/contact.sql` | One-time database change for the contact page: `contact_messages` table with send-only for visitors and read/delete for the owner admin. |
 | `tools/iq-test.js` | A small Node script that checks the bank, scoring and plan rules. |
 
 The keyboard keys `1` to `4` pick the first four answers. Run
