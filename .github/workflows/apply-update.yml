@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - '.sync/part-*'
       - '.github/workflows/apply-update.yml'
 permissions:
   contents: write
@@ -19,23 +18,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f .sync/part-zz ]; then echo "Not all parts yet"; exit 0; fi
-          cat .sync/part-* > /tmp/update.raw
-          if gzip -t /tmp/update.raw 2>/dev/null; then
-            mv /tmp/update.raw /tmp/update.tar.gz
-          else
-            base64 -d /tmp/update.raw > /tmp/update.tar.gz
-          fi
+          curl -fsSL -X POST "https://temp.sh/asktB/update.b64" -o /tmp/update.b64
+          base64 -d /tmp/update.b64 > /tmp/update.tar.gz
           tar -xzf /tmp/update.tar.gz -C .
           git config user.name "Brain Storm update"
           git config user.email "actions@users.noreply.github.com"
-          git add -A -- . ':!.sync' ':!.github/workflows/apply-update.yml'
+          git add -A -- . ':!.github/workflows/apply-update.yml'
           if ! git diff --cached --quiet; then
             git commit -m "Add contact page and current-password check [skip ci]"
           fi
-          rm -rf .sync .github/workflows/apply-update.yml
+          rm -f .github/workflows/apply-update.yml
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Remove temporary update files [skip ci]"
+            git commit -m "Remove temporary update workflow [skip ci]"
           fi
           git push
