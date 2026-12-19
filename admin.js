@@ -113,7 +113,7 @@
     const password = $('#adminPassword').value;
     const hint = $('#adminAuthHint');
     const btn = $('#adminSignBtn');
-    if (!username) { hint.textContent = 'Please type the admin username.'; return; }
+    if (!username) { hint.textContent = 'Please type the admin username or email.'; return; }
     if (!password) { hint.textContent = 'Please type the password.'; return; }
     hint.textContent = '';
     btn.disabled = true;
@@ -514,6 +514,9 @@
   /* ---------------- boot ---------------- */
   function init() {
     $('#adminSignForm').addEventListener('submit', submitSignIn);
+    $('#adminGoogleBtn').addEventListener('click', function () {
+      ACCOUNT.startGoogle('recover.html?flow=google&next=admin.html');
+    });
     $('#adminSignOut').addEventListener('click', signOut);
     $('#adminRefresh').addEventListener('click', loadAll);
     $('#adminCsv').addEventListener('click', exportCsv);

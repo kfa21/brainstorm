@@ -52,9 +52,9 @@
         </div>
 
         <form id="authForm" novalidate>
-          <label class="label" for="usernameInput">Username</label>
+          <label class="label" for="usernameInput" id="loginLabel">Username or email</label>
           <input id="usernameInput" class="nameinput" type="text" autocomplete="username"
-                 autocapitalize="none" spellcheck="false" maxlength="20" placeholder="For example: mia9" />
+                 autocapitalize="none" spellcheck="false" maxlength="120" placeholder="Username or email" />
 
           <label class="label" for="passwordInput">Password</label>
           <input id="passwordInput" class="nameinput" type="password" autocomplete="current-password"
@@ -70,10 +70,14 @@
           <button class="bigbtn primary" id="authSubmit" type="submit">Sign in</button>
         </form>
 
+        <p class="tinyfoot"><a class="textlink" href="recover.html">Forgot password?</a></p>
+        <div class="orrule"><span>or</span></div>
+        <button class="bigbtn googlebtn" id="googleBtn" type="button">Continue with Google</button>
+
         <p class="tinyfoot">
           <button class="textlink" id="guestBtn" type="button">Play without an account</button>
         </p>
-        <p class="tinyfoot">No email needed. A username and a password are enough.</p>
+        <p class="tinyfoot">No email needed to make an account. A username and a password are enough. Paid or adult accounts can add a recovery email in Account.</p>
         <p class="tinyfoot">Teacher or centre? Make a normal account, then ask the site owner for a licence. <a class="textlink" href="classroom.html">Classroom plan →</a></p>
         <p class="tinyfoot">By making an account you agree to the <a class="textlink" href="terms.html">Terms of Use</a> and the <a class="textlink" href="privacy.html">Privacy Notice</a>.</p>
       </div>
@@ -233,6 +237,17 @@
           <input id="newPass2" class="nameinput" type="password" autocomplete="new-password" maxlength="72" />
           <p class="hintline" id="passHint"></p>
           <button class="bigbtn" id="passBtn" type="button">Save new password</button>
+        </div>
+
+        <div class="accblock" id="recoverEmailBlock">
+          <h3>Recovery email</h3>
+          <p class="hintline">Optional. For an adult account, use your own email. For a kid account, use a parent or guardian's email. It lets you reset a forgotten password and sign in with Google. After you confirm it, sign in with this email address.</p>
+          <label class="label" for="recoverEmailInput">Email address</label>
+          <input id="recoverEmailInput" class="nameinput" type="email" autocomplete="email" maxlength="254"
+                 autocapitalize="none" spellcheck="false" placeholder="name@example.com" />
+          <p class="hintline" id="recoverEmailCurrent"></p>
+          <p class="hintline" id="recoverEmailHint"></p>
+          <button class="bigbtn" id="recoverEmailBtn" type="button">Save recovery email</button>
         </div>
 
         <div class="accblock" id="myClassBlock">

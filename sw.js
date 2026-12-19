@@ -8,10 +8,12 @@
    ========================================================= */
 'use strict';
 
-const CACHE_NAME = 'brainstorm-shell-v6';
+const CACHE_NAME = 'brainstorm-shell-v7';
 const SHELL = [
   'index.html',
   'iq.html',
+  'recover.html',
+  'recover.js',
   'classroom.html',
   'classroom.css',
   'privacy.html',

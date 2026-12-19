@@ -35,18 +35,21 @@
         <h1>My class</h1>
         <p class="hintline" id="gateText">Sign in with your teacher or centre account.</p>
         <form id="classSignForm" novalidate>
-          <label class="label" for="classUsername">Username</label>
+          <label class="label" for="classUsername">Username or email</label>
           <input id="classUsername" class="nameinput" type="text" autocomplete="username"
-                 autocapitalize="none" spellcheck="false" maxlength="20" />
+                 autocapitalize="none" spellcheck="false" maxlength="120" />
           <label class="label" for="classPassword">Password</label>
           <input id="classPassword" class="nameinput" type="password" autocomplete="current-password" maxlength="72" />
           <p class="hintline" id="classAuthHint"></p>
           <button class="bigbtn primary" id="classSignBtn" type="submit">Sign in</button>
         </form>
+        <p class="tinyfoot"><a class="textlink" href="recover.html?next=class.html">Forgot password?</a></p>
+        <div class="orrule"><span>or</span></div>
+        <button class="bigbtn googlebtn" id="classGoogleBtn" type="button">Continue with Google</button>
         <div id="classGateSignOutRow" hidden>
           <button class="bigbtn" id="classGateSignOut" type="button">Sign out</button>
         </div>
-        <p class="tinyfoot">Teacher or centre? Make a normal account, then ask the site owner for a licence.</p>
+        <p class="tinyfoot">Teacher or centre? Make a normal account, then ask the site owner for a licence. Paid accounts should add a recovery email in Account.</p>
         <p class="tinyfoot"><a class="textlink" href="iq.html">Make a teacher account</a> · <a class="textlink" href="classroom.html">Classroom plan</a> · <a class="textlink" href="privacy.html">Privacy</a></p>
       </div>
     </section>

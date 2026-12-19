@@ -245,6 +245,8 @@
     $('#nameRow').hidden = (which !== 'up');
     $('#authSubmit').textContent = (which === 'up') ? 'Make my account' : 'Sign in';
     $('#passwordInput').setAttribute('autocomplete', which === 'up' ? 'new-password' : 'current-password');
+    $('#loginLabel').textContent = (which === 'up') ? 'Username' : 'Username or email';
+    $('#usernameInput').setAttribute('placeholder', (which === 'up') ? 'For example: mia9' : 'Username or email');
     $('#authHint').textContent = '';
   }
   function setAuthHint(text) {
@@ -258,9 +260,12 @@
     const display = $('#nameInput').value.trim();
     const btn = $('#authSubmit');
 
-    if (!username) return setAuthHint('Please type a username.');
-    if (!ACCOUNT.usernameLooksOk(username)) {
+    if (!username) return setAuthHint(authTab === 'up' ? 'Please type a username.' : 'Please type your username or email.');
+    if (authTab === 'up' && !ACCOUNT.usernameLooksOk(username)) {
       return setAuthHint('Use 3 to 20 letters, numbers, dots or _ for the username.');
+    }
+    if (authTab === 'in' && username.indexOf('@') >= 0 && !ACCOUNT.emailLooksOk(username)) {
+      return setAuthHint('Type a valid email address.');
     }
     if (!password || password.length < 6) return setAuthHint('Use at least 6 marks for the password.');
     if (authTab === 'up' && !display) return setAuthHint('Please type your name.');
@@ -923,6 +928,10 @@
     $('#passHint').textContent = '';
     $('#newPass').value = '';
     $('#newPass2').value = '';
+    const current = ACCOUNT.currentEmail();
+    $('#recoverEmailCurrent').textContent = current ? 'Current email: ' + current : 'No recovery email yet.';
+    $('#recoverEmailInput').value = current;
+    $('#recoverEmailHint').textContent = '';
     show('account');
     loadMyClassBox();
   }
@@ -1028,6 +1037,24 @@
     $('#newPass2').value = '';
   }
 
+  async function saveRecoveryEmail() {
+    const email = $('#recoverEmailInput').value.trim();
+    const hint = $('#recoverEmailHint');
+    if (!ACCOUNT.emailLooksOk(email)) { hint.textContent = 'Type a valid email address.'; return; }
+    const btn = $('#recoverEmailBtn');
+    btn.disabled = true;
+    hint.textContent = 'Saving…';
+    const out = await ACCOUNT.setRecoveryEmail(email);
+    btn.disabled = false;
+    if (!out.ok) { hint.textContent = out.error; return; }
+    if (out.pending) {
+      hint.textContent = 'Check your email for a confirmation link. Open the link, then sign in with your email address from now on.';
+    } else {
+      hint.textContent = 'Saved. Sign in with this email address from now on. You can also use Google with the same email.';
+      $('#recoverEmailCurrent').textContent = 'Current email: ' + out.email;
+    }
+  }
+
   /* ---------------- keyboard ---------------- */
   function keys(e) {
     if ($('#quiz').hidden) return;
@@ -1051,6 +1078,9 @@
     $('#tabSignIn').addEventListener('click', function () { setAuthTab('in'); });
     $('#tabSignUp').addEventListener('click', function () { setAuthTab('up'); });
     $('#authForm').addEventListener('submit', submitAuth);
+    $('#googleBtn').addEventListener('click', function () {
+      ACCOUNT.startGoogle('recover.html?flow=google&next=iq.html');
+    });
     $('#usernameInput').addEventListener('input', function () { setAuthHint(''); });
     $('#passwordInput').addEventListener('input', function () { setAuthHint(''); });
     $('#nameInput').addEventListener('input', function () { setAuthHint(''); });
@@ -1095,6 +1125,7 @@
     /* account actions */
     $('#nameBtn').addEventListener('click', saveName);
     $('#passBtn').addEventListener('click', savePassword);
+    $('#recoverEmailBtn').addEventListener('click', saveRecoveryEmail);
     $('#importBtn').addEventListener('click', doImport);
     $('#joinClassBtn').addEventListener('click', joinClassFromAccount);
     $('#leaveClassBtn').addEventListener('click', leaveClassFromAccount);

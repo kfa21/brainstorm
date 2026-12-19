@@ -191,15 +191,39 @@ work as before.
 
 A kid makes an account on `iq.html` with a username, a password and a name. No
 email is needed. The sign-in screen has two tabs: "Sign in" and "Make an
-account".
+account". The sign-in box accepts a username or a recovery email.
 
 The accounts run on Supabase (project `kqifndeycnohvjtcqixt`):
 
-- Sign-up, sign-in, refresh and password change use Supabase Auth over plain
-  HTTPS calls, with the publishable key. There is no other server.
+- Sign-up, sign-in, refresh, password change, password reset and Google sign-in
+  use Supabase Auth over plain HTTPS calls, with the publishable key. There is
+  no other server.
 - A kid has no email, so the username is turned into a login address under the
   hood: `username@brainstorm.kids`, all lowercase. The page never shows this
   address and never sends mail to it. The kid only ever sees the username.
+- A user can add an optional recovery email on the Account screen. For an
+  adult, teacher or centre account it is their own email. For a kid account, it
+  is a parent or guardian's email. Supabase sends one confirmation link. After
+  the user confirms it, sign-in uses that email address instead of the
+  username. That email also enables password reset and Google sign-in.
+- `recover.html` handles "Forgot password?" and the Google return. It asks for
+  the email and calls Supabase `POST /auth/v1/recover`. The email link returns
+  to `recover.html` with a recovery token, where the user sets a new password.
+- "Continue with Google" starts Supabase OAuth. When the Google email is the
+  same as the confirmed recovery email, Supabase links it to the existing
+  account. A new Google user gets a generated username from the profile trigger.
+- Supabase Dashboard setup is needed once (not SQL):
+  1. Run `sql/account-recovery.sql` so Google sign-ups get a profile.
+  2. Auth > Providers > Email: turn OFF **Secure email change**. Existing
+     username-only accounts have no real inbox, so they cannot confirm the old
+     address. Keep Confirm email on.
+  3. Auth > Providers > Google: enable Google with your Google OAuth client ID
+     and secret. Add `https://kqifndeycnohvjtcqixt.supabase.co/auth/v1/callback`
+     as an authorized redirect URI in Google Cloud.
+  4. Auth > URL Configuration: add
+     `https://kfa21.github.io/brainstorm/recover.html` (and the local URL while
+     testing) to the redirect URLs.
+  5. Auth > SMTP: set your own mail server for reliable reset emails.
 - A database trigger (`handle_new_user`) makes the `profiles` row at sign-up,
   from the user metadata keys `username` and `display_name`. The page never
   writes to `profiles`.
@@ -231,11 +255,12 @@ Points are kept per event in `point_events`:
 
 Other account rules:
 
-- On the Account screen a kid can change their name and their password while
-  signed in. The username stays the same.
-- No password reset by email. If a password is lost, a grown-up deletes the
-  account with the admin page, and the kid signs up again with the same
-  username.
+- On the Account screen a kid can change their name, their password and their
+  recovery email while signed in. The username stays the same.
+- A forgotten password can be reset by email on `recover.html`. The account must
+  have a recovery email first. A user with no email can still sign in with the
+  username and password, then add one in Account. Paid accounts should add one
+  so they do not lose access.
 - Only an account with `profiles.is_admin` true can see the owner admin page and
   call its functions. `admin_delete_kid` deletes the auth user, and with it the
   profile, results and points.
@@ -255,6 +280,8 @@ Other account rules:
 | `app.js` | The game engine: scoring, XP, ranks and saving. |
 | `games.js` | The 13 games. |
 | `iq.html` | The IQ test page. |
+| `recover.html` | Forgot password, reset password and Google sign-in return page. |
+| `recover.js` | Logic for `recover.html`. |
 | `iq.css` | Styling for the IQ test page. |
 | `iq-core.js` | IQ test logic: dealing questions (25 or 10), scoring, result bands. |
 | `iq-bank.js` | The question bank and the inline SVG pictures. |

@@ -104,7 +104,7 @@
     const password = $('#classPassword').value;
     const hint = $('#classAuthHint');
     const btn = $('#classSignBtn');
-    if (!username) { hint.textContent = 'Please type your teacher username.'; return; }
+    if (!username) { hint.textContent = 'Please type your teacher username or email.'; return; }
     if (!password) { hint.textContent = 'Please type your password.'; return; }
     hint.textContent = '';
     btn.disabled = true;
@@ -431,6 +431,9 @@
   /* ---------------- boot ---------------- */
   function init() {
     $('#classSignForm').addEventListener('submit', submitSignIn);
+    $('#classGoogleBtn').addEventListener('click', function () {
+      ACCOUNT.startGoogle('recover.html?flow=google&next=class.html');
+    });
     $('#classSignOut').addEventListener('click', signOut);
     $('#classGateSignOut').addEventListener('click', signOut);
     $('#classRefresh').addEventListener('click', loadAll);

@@ -6,6 +6,10 @@
    (username@brainstorm.kids). The site never shows it and
    never sends mail to it.
 
+   An account can add a real recovery email for password reset
+   and Google sign-in. After the email is confirmed, sign in with
+   the email address. Google sign-in uses Supabase OAuth.
+
    Tables (already in the project):
      profiles: id (auth user id), username, display_name,
                created_at, is_admin
@@ -53,6 +57,14 @@ const ACCOUNT = (function () {
   function usernameLooksOk(name) {
     return /^[a-z0-9][a-z0-9_.]{2,19}$/.test(cleanUsername(name));
   }
+  function cleanEmail(value) { return String(value || '').trim().toLowerCase(); }
+  function emailLooksOk(value) {
+    const e = cleanEmail(value);
+    return e.length > 3 && e.length <= 254 && !/\s/.test(e) && /^[^@]+@[^@]+\.[^@]+$/.test(e);
+  }
+  function siteUrl(path) {
+    try { return new URL(path, window.location.href).href; } catch (e) { return path; }
+  }
 
   /* ---------------- small helpers ---------------- */
   function baseHeaders() {
@@ -70,7 +82,7 @@ const ACCOUNT = (function () {
       return 'That username is taken. Pick another one.';
     }
     if (s.indexOf('invalid login') >= 0 || s.indexOf('invalid credentials') >= 0) {
-      return 'That username and password do not match.';
+      return 'That username or email and password do not match.';
     }
     if (s.indexOf('rate limit') >= 0 || s.indexOf('too many') >= 0) {
       return 'Too many tries. Wait a minute, then try again.';
@@ -82,6 +94,31 @@ const ACCOUNT = (function () {
       return 'That username is not allowed. Try another one.';
     }
     return fallback;
+  }
+  function emailError(body, fallback) {
+    const raw = body ? (body.msg || body.error_description || body.message || body.error || body.error_code || '') : '';
+    const s = String(raw).toLowerCase();
+    if (s.indexOf('rate limit') >= 0 || s.indexOf('too many') >= 0) {
+      return 'Too many tries. Wait a minute, then try again.';
+    }
+    if (s.indexOf('email_exists') >= 0 || s.indexOf('already') >= 0 || s.indexOf('registered') >= 0 || s.indexOf('exists') >= 0) {
+      return 'That email is already used by another account. Try another email.';
+    }
+    if (s.indexOf('invalid email') >= 0 || (s.indexOf('email') >= 0 && s.indexOf('invalid') >= 0)) {
+      return 'Type a valid email address.';
+    }
+    if (s.indexOf('password') >= 0) {
+      return 'Use at least 6 marks for the password.';
+    }
+    return fallback;
+  }
+  function resetLinkError(body, fallback) {
+    const raw = body ? (body.msg || body.error_description || body.message || body.error || body.error_code || '') : '';
+    const s = String(raw).toLowerCase();
+    if (s.indexOf('expired') >= 0 || s.indexOf('invalid') >= 0 || s.indexOf('jwt') >= 0 || s.indexOf('token') >= 0) {
+      return 'This reset link is old or already used. Ask for a new link.';
+    }
+    return emailError(body, fallback);
   }
   function netError() {
     return 'No internet. Your result stays on this device.';
@@ -114,7 +151,7 @@ const ACCOUNT = (function () {
     try {
       res = await fetch(SB_URL + path, {
         method: 'POST',
-        headers: baseHeaders(),
+        headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify(body || {})
       });
     } catch (e) {
@@ -134,6 +171,7 @@ const ACCOUNT = (function () {
         id: body.user.id,
         username: meta.username || old.username || '',
         display_name: meta.display_name || old.display_name || '',
+        email: body.user.email || old.email || '',
         is_admin: old.is_admin || false,
         role: old.role || 'kid',
         centre_until: old.centre_until || null,
@@ -165,22 +203,130 @@ const ACCOUNT = (function () {
     return { ok: true };
   }
 
-  async function signIn(username, password) {
-    const name = cleanUsername(username);
-    if (!name) return { ok: false, error: 'Please type your username.' };
+  async function signIn(login, password) {
+    const raw = String(login || '').trim();
+    if (!raw) return { ok: false, error: 'Please type your username or email.' };
     if (!password) return { ok: false, error: 'Please type your password.' };
+    const useEmail = raw.indexOf('@') >= 0;
+    if (useEmail && !emailLooksOk(raw)) return { ok: false, error: 'Type a valid email address.' };
+    const loginEmail = useEmail ? cleanEmail(raw) : emailFor(raw);
 
     const out = await authCall('/auth/v1/token?grant_type=password', {
-      email: emailFor(name),
+      email: loginEmail,
       password: password
     });
     if (out.offline) return { ok: false, error: 'No internet. You can play without an account.' };
     if (!out.ok || !out.body || !out.body.access_token) {
-      return { ok: false, error: friendly(out.body, 'That username and password do not match.') };
+      return { ok: false, error: friendly(out.body, 'That username or email and password do not match.') };
     }
     store(sessionFrom(out.body, null));
     await loadProfile();
     return { ok: true };
+  }
+
+  async function requestPasswordReset(email) {
+    const addr = cleanEmail(email);
+    if (!emailLooksOk(addr)) return { ok: false, error: 'Type a valid email address.' };
+    const redirect = siteUrl('recover.html?flow=reset');
+    const out = await authCall('/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect), { email: addr });
+    if (out.offline) return { ok: false, error: 'No internet. Try again when you are online.' };
+    if (!out.ok) return { ok: false, error: emailError(out.body, 'Could not send the reset email. Try again.') };
+    return { ok: true, message: 'If this email is on an account, a reset link is on its way. Check the inbox and the junk folder.' };
+  }
+
+  async function setPasswordWithToken(accessToken, password) {
+    if (!accessToken) return { ok: false, error: 'This reset link is not valid. Ask for a new link.' };
+    if (!password || password.length < 6) return { ok: false, error: 'Use at least 6 marks for the new password.' };
+    let res;
+    try {
+      res = await fetch(SB_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+        body: JSON.stringify({ password: password })
+      });
+    } catch (e) {
+      return { ok: false, error: 'No internet. Try again when you are online.' };
+    }
+    const body = await toJson(res);
+    if (!res.ok) return { ok: false, error: resetLinkError(body, 'The password did not change. Try again.') };
+    return { ok: true };
+  }
+
+  function googleUrl(returnPath) {
+    const back = siteUrl(returnPath || 'recover.html?flow=google&next=iq.html');
+    return SB_URL + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+  }
+  function startGoogle(returnPath) {
+    window.location.assign(googleUrl(returnPath));
+  }
+
+  async function finishRedirectSession(accessToken, refreshToken, expiresIn) {
+    if (!accessToken) return { ok: false, error: 'Sign in did not finish. Try again.' };
+    let res;
+    try {
+      res = await fetch(SB_URL + '/auth/v1/user', {
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + accessToken }
+      });
+    } catch (e) {
+      return { ok: false, error: 'No internet. Try again when you are online.' };
+    }
+    const u = await toJson(res);
+    if (!res.ok || !u || !u.id) return { ok: false, error: 'Could not finish sign in. Try again.' };
+    const meta = u.user_metadata || {};
+    store({
+      access_token: accessToken,
+      refresh_token: refreshToken || null,
+      expires_at: Math.floor(Date.now() / 1000) + (Number(expiresIn) || 3600),
+      user: {
+        id: u.id,
+        username: meta.username || '',
+        display_name: meta.display_name || meta.full_name || meta.name || '',
+        email: u.email || '',
+        is_admin: false,
+        role: 'kid',
+        centre_until: null,
+        created_at: null
+      }
+    });
+    const profile = await loadProfile();
+    if (!profile) {
+      await signOut();
+      return { ok: false, error: 'No Brain Storm profile was found for this account. Run sql/account-recovery.sql in Supabase first.' };
+    }
+    return { ok: true, user: user() };
+  }
+
+  async function setRecoveryEmail(email) {
+    if (!isSignedIn()) return { ok: false, error: 'Please sign in first.' };
+    const addr = cleanEmail(email);
+    if (!emailLooksOk(addr)) return { ok: false, error: 'Type a valid email address.' };
+    if (addr.slice(-('@' + DOMAIN).length) === '@' + DOMAIN) {
+      return { ok: false, error: 'Use a real email address that you can open.' };
+    }
+    await ensureFresh();
+    let res;
+    try {
+      res = await fetch(SB_URL + '/auth/v1/user', {
+        method: 'PUT',
+        headers: baseHeaders(),
+        body: JSON.stringify({ email: addr })
+      });
+    } catch (e) {
+      return { ok: false, error: 'No internet. Try again when you are online.' };
+    }
+    const body = await toJson(res);
+    if (!res.ok) return { ok: false, error: emailError(body, 'The email did not change. Try again.') };
+    const changed = !!(body && body.email && cleanEmail(body.email) === addr);
+    const u = user();
+    if (u && changed) store(Object.assign({}, session, { user: Object.assign({}, u, { email: addr }) }));
+    return { ok: true, pending: !changed, email: addr };
+  }
+
+  function currentEmail() {
+    const u = user();
+    const addr = cleanEmail(u && u.email);
+    if (!addr || addr.slice(-('@' + DOMAIN).length) === '@' + DOMAIN) return '';
+    return addr;
   }
 
   async function refresh() {
@@ -772,9 +918,17 @@ const ACCOUNT = (function () {
     user: user,
     isSignedIn: isSignedIn,
     usernameLooksOk: usernameLooksOk,
+    emailLooksOk: emailLooksOk,
     cleanUsername: cleanUsername,
+    currentEmail: currentEmail,
     signUp: signUp,
     signIn: signIn,
+    requestPasswordReset: requestPasswordReset,
+    setPasswordWithToken: setPasswordWithToken,
+    googleUrl: googleUrl,
+    startGoogle: startGoogle,
+    finishRedirectSession: finishRedirectSession,
+    setRecoveryEmail: setRecoveryEmail,
     signOut: signOut,
     refresh: refresh,
     ensureFresh: ensureFresh,

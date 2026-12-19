@@ -32,14 +32,17 @@
         <h1>Owner admin</h1>
         <p class="hintline" id="gateText">This page is for the site owner only. Sign in with an admin account.</p>
         <form id="adminSignForm" novalidate>
-          <label class="label" for="adminUsername">Username</label>
+          <label class="label" for="adminUsername">Username or email</label>
           <input id="adminUsername" class="nameinput" type="text" autocomplete="username"
-                 autocapitalize="none" spellcheck="false" maxlength="20" />
+                 autocapitalize="none" spellcheck="false" maxlength="120" />
           <label class="label" for="adminPassword">Password</label>
           <input id="adminPassword" class="nameinput" type="password" autocomplete="current-password" maxlength="72" />
           <p class="hintline" id="adminAuthHint"></p>
           <button class="bigbtn primary" id="adminSignBtn" type="submit">Sign in</button>
         </form>
+        <p class="tinyfoot"><a class="textlink" href="recover.html?next=admin.html">Forgot password?</a></p>
+        <div class="orrule"><span>or</span></div>
+        <button class="bigbtn googlebtn" id="adminGoogleBtn" type="button">Continue with Google</button>
         <div class="resbtns" id="adminSignOutRow" hidden>
           <button class="bigbtn" id="adminSignOut" type="button">Sign out</button>
         </div>
